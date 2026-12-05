@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>HCM Lite — Sign In</title>
+<link rel="stylesheet" href="css/style.css" />
+<style>
+  /* ---------------------------------------------------------------------
+     Page-specific styles for the Setup / Login screen.
+     These extend css/style.css without modifying the shared stylesheet.
+     ------------------------------------------------------------------- */
+  body.auth-body {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(circle at top left, #eef2ff, #f4f5f9 55%);
+    padding: 2rem 1rem;
+  }
+
+  .auth-shell {
+    width: 100%;
+    max-width: 480px;
+  }
+
+  .auth-logo {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.65rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .auth-logo .logo-mark {
+    width: 42px;
+    height: 42px;
+    border-radius: var(--radius-md);
+    background: linear-gradient(135deg, var(--color-primary), var(--color-secondary));
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 1.1rem;
+    box-shadow: var(--shadow-md);
+  }
+
+  .auth-logo .logo-text {
+    font-size: 1.3rem;
+    font-weight: 700;
+    color: var(--color-text);
+  }
+
+  .auth-card {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-lg);
+    padding: 2rem;
+  }
+
+  .auth-card__header {
+    text-align: center;
+    margin-bottom: 1.5rem;
+  }
+
+  .auth-card__header h1 {
+    margin-bottom: 0.3rem;
+    font-size: 1.4rem;
+  }
+
+  .auth-card__header p {
+    margin: 0;
+    font-size: 0.88rem;
+  }
+
+  .auth-step-indicator {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .auth-step-indicator .step-dot {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.78rem;
+    font-weight: 700;
+    background: var(--color-bg);
+    color: var(--color-text-muted);
+    border: 1px solid var(--color-border);
+    transition: background var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast);
+  }
+
+  .auth-step-indicator .step-line {
+    width: 36px;
+    height: 2px;
+    background: var(--color-border);
+  }
+
+  .auth-step-indicator .step-dot.active {
+    background: var(--color-primary);
+    color: #fff;
+    border-color: var(--color-primary);
+  }
+
+  .auth-step-indicator .step-dot.done {
+    background: var(--color-success);
+    color: #fff;
+    border-color: var(--color-success);
+  }
+
+  .setup-step {
+    display: none;
+  }
+
+  .setup-step.active {
+    display: block;
+  }
+
+  .setup-step h3 {
+    margin-bottom: 1rem;
+    font-size: 1rem;
+  }
+
+  .password-field-wrapper {
+    position: relative;
+  }
+
+  .password-toggle {
+    position: absolute;
+    right: 0.6rem;
+    top: 50%;
+    transform: translateY(-50%);
+    background: transparent;
+    border: none;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--color-primary);
+    padding: 0.25rem 0.4rem;
+  }
+
+  .auth-footer-note {
+    text-align: center;
+    margin-top: 1.25rem;
+    font-size: 0.8rem;
+    color: var(--color-text-muted);
+  }
+
+  .auth-footer-note button {
+    background: none;
+    border: none;
+    color: var(--color-primary);
+    font-weight: 600;
+    font-size: 0.8rem;
+    padding: 0;
+  }
+
+  .role-toggle {
+    display: flex;
+    background: var(--color-bg);
+    border-radius: var(--radius-md);
+    padding: 0.25rem;
+    margin-bottom: 1.25rem;
+    gap: 0.25rem;
+  }
+
+  .role-toggle button {
+    flex: 1;
+    border: none;
+    background: transparent;
+    padding: 0.55rem 0.5rem;
+    border-radius: var(--radius-sm);
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--color-text-muted);
+    transition: background var(--transition-fast), color var(--transition-fast), box-shadow var(--transition-fast);
+  }
+
+  .role-toggle button.active {
+    background: var(--color-surface);
+    color: var(--color-primary);
+    box-shadow: var(--shadow-sm);
+  }
+
+  #formAlert:empty,
+  #setupAlert:empty {
+    display: none;
+  }
+
+  .loading-screen {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--color-text-muted);
+    font-size: 0.9rem;
+  }
+</style>
+</head>
+<body class="auth-body">
+
+  <!-- Shown briefly while we check localStorage / an existing session -->
+  <div id="loadingScreen" class="loading-screen">Loading HCM Lite…</div>
+
+  <div id="authShell" class="auth-shell hidden">
+    <div class="auth-logo">
+      <div class="logo-mark">HC</div>
+      <div class="logo-text">HCM Lite</div>
+    </div>
+
+    <!-- =========================================================
+         FIRST-RUN SETUP WIZARD (shown only if no company exists)
+         ========================================================= -->
+    <div id="setupView" class="auth-card hidden">
+      <div class="auth-card__header">
+        <h1>Welcome to HCM Lite</h1>
+        <p>Let's set up your company workspace in a couple of steps.</p>
+      </div>
+
+      <div class="auth-step-indicator">
+        <div class="step-dot active" data-step-dot="1">1</div>
+        <div class="step-line"></div>
+        <div class="step-dot" data-step-dot="2">2</div>
+      </div>
+
+      <div id="setupAlert" class="alert alert-danger hidden" role="alert"></div>
+
+      <form id="setupForm" novalidate>
+        <!-- Step 1: Company Settings -->
+        <div class="setup-step active" data-step="1">
+          <h3>Company Settings</h3>
+
+          <div class="form-group" id="group-companyName">
+            <label class="form-label" for="companyName">Company Name <span class="required">*</span></label>
+            <input type="text" id="companyName" class="form-control" placeholder="e.g. Acme Corporation" autocomplete="organization" />
+            <div class="error-message" id="error-companyName"></div>
+          </div>
+
+          <div class="form-grid">
+            <div class="form-group" id="group-startTime">
+              <label class="form-label" for="startTime">Office Start Time <span class="required">*</span></label>
+              <input type="time" id="startTime" class="form-control" value="09:00" />
+              <div class="error-message" id="error-startTime"></div>
+            </div>
+
+            <div class="form-group" id="group-graceMinutes">
+              <label class="form-label" for="graceMinutes">Grace Period (minutes) <span class="required">*</span></label>
+              <input type="number" id="graceMinutes" class="form-control" min="0" max="120" value="10" />
+              <div class="error-message" id="error-graceMinutes"></div>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="leaveQuota">Annual Leave Quota (days per employee) <span class="required">*</span></label>
+            <input type="number" id="leaveQuota" class="form-control" min="0" max="365" value="15" />
+            <div class="form-hint">This default quota will be applied to every employee you add.</div>
+            <div class="error-message" id="error-leaveQuota"></div>
+          </div>
+
+          <div class="form-actions">
+            <button type="button" class="btn btn-primary btn-block" id="toStep2Btn">Continue</button>
+          </div>
+        </div>
+
+        <!-- Step 2: Admin Account -->
+        <div class="setup-step" data-step="2">
+          <h3>Create Your Admin Account</h3>
+
+          <div class="form-group" id="group-adminName">
+            <label class="form-label" for="adminName">Full Name <span class="required">*</span></label>
+            <input type="text" id="adminName" class="form-control" placeholder="e.g. Jordan Lee" autocomplete="name" />
+            <div class="error-message" id="error-adminName"></div>
+          </div>
+
+          <div class="form-group" id="group-adminEmail">
+            <label class="form-label" for="adminEmail">Email Address <span class="required">*</span></label>
+            <input type="email" id="adminEmail" class="form-control" placeholder="admin@company.com" autocomplete="email" />
+            <div class="error-message" id="error-adminEmail"></div>
+          </div>
+
+          <div class="form-group" id="group-adminPassword">
+            <label class="form-label" for="adminPassword">Password <span class="required">*</span></label>
+            <div class="password-field-wrapper">
+              <input type="password" id="adminPassword" class="form-control" placeholder="At least 6 characters" autocomplete="new-password" />
+              <button type="button" class="password-toggle" data-toggle-for="adminPassword">SHOW</button>
+            </div>
+            <div class="error-message" id="error-adminPassword"></div>
+          </div>
+
+          <div class="form-group" id="group-adminConfirmPassword">
+            <label class="form-label" for="adminConfirmPassword">Confirm Password <span class="required">*</span></label>
+            <div class="password-field-wrapper">
+              <input type="password" id="adminConfirmPassword" class="form-control" placeholder="Re-enter your password" autocomplete="new-password" />
+              <button type="button" class="password-toggle" data-toggle-for="adminConfirmPassword">SHOW</button>
+            </div>
+            <div class="error-message" id="error-adminConfirmPassword"></div>
+          </div>
+
+          <div class="form-actions" style="justify-content: space-between;">
+            <button type="button" class="btn btn-secondary" id="backToStep1Btn">Back</button>
+            <button type="submit" class="btn btn-primary">Create Company &amp; Finish</button>
+          </div>
+        </div>
+      </form>
+    </div>
+
+    <!-- =========================================================
+         LOGIN VIEW (shown when a company already exists)
+         ========================================================= -->
+    <div id="loginView" class="auth-card hidden">
+      <div class="auth-card__header">
+        <h1 id="loginCompanyName">Sign In</h1>
+        <p>Enter your credentials to access your dashboard.</p>
+      </div>
+
+      <div id="formAlert" class="alert alert-danger hidden" role="alert"></div>
+
+      <form id="loginForm" novalidate>
+        <div class="form-group" id="group-loginEmail">
+          <label class="form-label" for="loginEmail">Email Address <span class="required">*</span></label>
+          <input type="email" id="loginEmail" class="form-control" placeholder="you@company.com" autocomplete="username" />
+          <div class="error-message" id="error-loginEmail"></div>
+        </div>
+
+        <div class="form-group" id="group-loginPassword">
+          <label class="form-label" for="loginPassword">Password <span class="required">*</span></label>
+          <div class="password-field-wrapper">
+            <input type="password" id="loginPassword" class="form-control" placeholder="Enter your password" autocomplete="current-password" />
+            <button type="button" class="password-toggle" data-toggle-for="loginPassword">SHOW</button>
+          </div>
+          <div class="error-message" id="error-loginPassword"></div>
+        </div>
+
+        <div class="form-check mb-2">
+          <input type="checkbox" id="rememberMe" />
+          <label for="rememberMe">Keep me signed in on this device</label>
+        </div>
+
+        <div class="form-actions" style="justify-content: stretch;">
+          <button type="submit" class="btn btn-primary btn-block">Sign In</button>
+        </div>
+      </form>
+
+      <p class="auth-footer-note">
+        Forgot your password? Contact your HR administrator.
+      </p>
+    </div>
+
+    <p class="auth-footer-note" id="resetNote" style="margin-top: 1.5rem;">
+      Not your workspace? <button type="button" id="resetAppBtn">Reset application data</button>
+    </p>
+  </div>
+
+  <script src="js/storage.js"></script>
+  <script>
+    (function () {
+      'use strict';
+
+      /** -------------------------------------------------------------
+       * DOM references
+       * ----------------------------------------------------------- */
+      const loadingScreen = document.getElementById('loadingScreen');
+      const authShell = document.getElementById('authShell');
+      const setupView = document.getElementById('setupView');
+      const loginView = document.getElementById('loginView');
+
+      const setupForm = document.getElementById('setupForm');
+      const setupAlert = document.getElementById('setupAlert');
+      const toStep2Btn = document.getElementById('toStep2Btn');
+      const backToStep1Btn = document.getElementById('backToStep1Btn');
+
+      const loginForm = document.getElementById('loginForm');
+      const formAlert = document.getElementById('formAlert');
+      const loginCompanyName = document.getElementById('loginCompanyName');
+
+      const resetAppBtn = document.getElementById('resetAppBtn');
+
+      /** -------------------------------------------------------------
+       * Helpers: validation / UI feedback
+       * ----------------------------------------------------------- */
+      function setFieldError(fieldId, message) {
+        const group = document.getElementById(`group-${fieldId}`);
+        const errorEl = document.getElementById(`error-${fieldId}`);
+        if (group) group.classList.add('has-error');
+        if (errorEl) errorEl.textContent = message || '';
+      }
+
+      function clearFieldError(fieldId) {
+        const group = document.getElementById(`group-${fieldId}`);
+        const errorEl = document.getElementById(`error-${fieldId}`);
+        if (group) group.classList.remove('has-error');
+        if (errorEl) errorEl.textContent = '';
+      }
+
+      function clearAllErrors(fieldIds) {
+        fieldIds.forEach(clearFieldError);
+      }
+
+      function showAlert(el, message) {
+        if (!message) {
+          el.textContent = '';
+          el.classList.add('hidden');
+          return;
+        }
+        el.textContent = message;
+        el.classList.remove('hidden');
+      }
+
+      function isValidEmail(value) {
+        return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
+      }
+
+      /** -------------------------------------------------------------
+       * Password show/hide toggles (shared by setup + login forms)
+       * ----------------------------------------------------------- */
+      document.querySelectorAll('.password-toggle').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const targetId = btn.getAttribute('data-toggle-for');
+          const input = document.getElementById(targetId);
+          if (!input) return;
+          const isHidden = input.type === 'password';
+          input.type = isHidden ? 'text' : 'password';
+          btn.textContent = isHidden ? 'HIDE' : 'SHOW';
+        });
+      });
+
+      /** -------------------------------------------------------------
+       * First-run Setup Wizard
+       * ----------------------------------------------------------- */
+      const setupSteps = Array.from(document.querySelectorAll('.setup-step'));
+      const stepDots = Array.from(document.querySelectorAll('[data-step-dot]'));
+
+      function goToStep(stepNumber) {
+        setupSteps.forEach((stepEl) => {
+          stepEl.classList.toggle('active', Number(stepEl.getAttribute('data-step')) === stepNumber);
+        });
+        stepDots.forEach((dot) => {
+          const dotNumber = Number(dot.getAttribute('data-step-dot'));
+          dot.classList.remove('active', 'done');
+          if (dotNumber === stepNumber) {
+            dot.classList.add('active');
+          } else if (dotNumber < stepNumber) {
+            dot.classList.add('done');
+          }
+        });
+      }
+
+      function validateStep1() {
+        clearAllErrors(['companyName', 'startTime', 'graceMinutes', 'leaveQuota']);
+        let isValid = true;
+
+        const companyName = document.getElementById('companyName').value.trim();
+        const startTime = document.getElementById('startTime').value;
+        const graceMinutes = document.getElementById('graceMinutes').value;
+        const leaveQuota = document.getElementById('leaveQuota').value;
+
+        if (!companyName) {
+          setFieldError('companyName', 'Company name is required.');
+          isValid = false;
+        }
+
+        if (!startTime) {
+          setFieldError('startTime', 'Office start time is required.');
+          isValid = false;
+        }
+
+        if (graceMinutes === '' || Number(graceMinutes) < 0 || Number(graceMinutes) > 120) {
+          setFieldError('graceMinutes', 'Enter a value between 0 and 120.');
+          isValid = false;
+        }
+
+        if (leaveQuota === '' || Number(leaveQuota) < 0 || Number(leaveQuota) > 365) {
+          setFieldError('leaveQuota', 'Enter a value between 0 and 365.');
+          isValid = false;
+        }
+
+        return isValid;
+      }
+
+      function validateStep2() {
+        clearAllErrors(['adminName', 'adminEmail', 'adminPassword', 'adminConfirmPassword']);
+        let isValid = true;
+
+        const adminName = document.getElementById('adminName').value.trim();
+        const adminEmail = document.getElementById('adminEmail').value.trim();
+        const adminPassword = document.getElementById('adminPassword').value;
+        const adminConfirmPassword = document.getElementById('adminConfirmPassword').value;
+
+        if (!adminName) {
+          setFieldError('adminName', 'Full name is required.');
+          isValid = false;
+        }
+
+        if (!adminEmail) {
+          setFieldError('adminEmail', 'Email address is required.');
+          isValid = false;
+        } else if (!isValidEmail(adminEmail)) {
+          setFieldError('adminEmail', 'Enter a valid email address.');
+          isValid = false;
+        }
+
+        if (!adminPassword) {
+          setFieldError('adminPassword', 'Password is required.');
+          isValid = false;
+        } else if (adminPassword.length < 6) {
+          setFieldError('adminPassword', 'Password must be at least 6 characters.');
+          isValid = false;
+        }
+
+        if (!adminConfirmPassword) {
+          setFieldError('adminConfirmPassword', 'Please confirm your password.');
+          isValid = false;
+        } else if (adminPassword && adminConfirmPassword !== adminPassword) {
+          setFieldError('adminConfirmPassword', 'Passwords do not match.');
+          isValid = false;
+        }
+
+        return isValid;
+      }
+
+      toStep2Btn.addEventListener('click', () => {
+        showAlert(setupAlert, '');
+        if (validateStep1()) {
+          goToStep(2);
+        }
+      });
+
+      backToStep1Btn.addEventListener('click', () => {
+        showAlert(setupAlert, '');
+        goToStep(1);
+      });
+
+      setupForm.addEventListener('submit', (event) => {
+        event.preventDefault();
+        showAlert(setupAlert, '');
+
+        // Re-validate both steps in case the user tampered with step 1 fields.
+        const step1Valid = validateStep1();
+        const step2Valid = validateStep2();
+
+        if (!step1Valid) {
+          goToStep(1);
+          return;
+        }
+        if (!step2Valid) {
+          goToStep(2);
+          return;
+        }
+
+        const companyData = {
+          name: document.getElementById('companyName').value.trim(),
+          startTime: document.getElementById('startTime').value,
+          graceMinutes: Number(document.getElementById('graceMinutes').value),
+          leaveQuota: Number(document.getElementById('leaveQuota').value),
+          createdAt: new Date().toISOString(),
+        };
+
+        const adminEmail = document.getElementById('adminEmail').value.trim().toLowerCase();
+
+        const adminUser = {
+          id: Storage.generateId('user'),
+          name: document.getElementById('adminName').value.trim(),
+          email: adminEmail,
+          password: document.getElementById('adminPassword').value,
+          role: 'admin',
+          department: 'Management',
+          position: 'Administrator',
+          status: 'active',
+          joinDate: new Date().toISOString().slice(0, 10),
+          createdAt: new Date().toISOString(),
+        };
+
+        try {
+          Storage.company.set(companyData);
+          Storage.users.setAll([]); // ensure a clean users collection
+          Storage.users.add(adminUser);
+
+          Storage.session.set({
+            userId: adminUser.id,
+            name: adminUser.name,
+            email: adminUser.email,
+            role: adminUser.role,
+            loginAt: new Date().toISOString(),
+          });
+
+          window.location.href = 'admin.html';
+        } catch (err) {
+          console.error('[HCM Lite] Setup failed:', err);
+          showAlert(setupAlert, 'Something went wrong while setting up your workspace. Please try again.');
+        }
+      });
+
+      /** -------------------------------------------------------------
+       * Login
+       * ----------------------------------------------------------- */
+      loginForm.addEventListener('submit', (event) => {
+        event.preventDefault();
+        showAlert(formAlert, '');
+        clearAllErrors(['loginEmail', 'loginPassword']);
+
+        const emailInput = document.getElementById('loginEmail');
+        const passwordInput = document.getElementById('loginPassword');
+
+        const email = emailInput.value.trim().toLowerCase();
+        const password = passwordInput.value;
+
+        let isValid = true;
+
+        if (!email) {
+          setFieldError('loginEmail', 'Email address is required.');
+          isValid = false;
+        } else if (!isValidEmail(email)) {
+          setFieldError('loginEmail', 'Enter a valid email address.');
+          isValid = false;
+        }
+
+        if (!password) {
+          setFieldError('loginPassword', 'Password is required.');
+          isValid = false;
+        }
+
+        if (!isValid) return;
+
+        const users = Storage.users.getAll();
+        const matchedUser = users.find(
+          (user) => (user.email || '').toLowerCase() === email
+        );
+
+        if (!matchedUser) {
+          showAlert(formAlert, 'No account found with that email address.');
+          return;
+        }
+
+        if (matchedUser.status && matchedUser.status === 'inactive') {
+          showAlert(formAlert, 'This account has been deactivated. Please contact your administrator.');
+          return;
+        }
+
+        if (matchedUser.password !== password) {
+          showAlert(formAlert, 'Incorrect password. Please try again.');
+          return;
+        }
+
+        Storage.session.set({
+          userId: matchedUser.id,
+          name: matchedUser.name,
+          email: matchedUser.email,
+          role: matchedUser.role,
+          loginAt: new Date().toISOString(),
+        });
+
+        redirectToDashboard(matchedUser.role);
+      });
+
+      function redirectToDashboard(role) {
+        if (role === 'admin') {
+          window.location.href = 'admin.html';
+        } else {
+          window.location.href = 'employee.html';
+        }
+      }
+
+      /** -------------------------------------------------------------
+       * Reset application data (dev/demo convenience)
+       * ----------------------------------------------------------- */
+      resetAppBtn.addEventListener('click', () => {
+        const confirmed = window.confirm(
+          'This will permanently erase all HCM Lite data stored in this browser (company, employees, attendance, and leave records). Continue?'
+        );
+        if (confirmed) {
+          Storage.resetAll();
+          window.location.reload();
+        }
+      });
+
+      /** -------------------------------------------------------------
+       * Initialization: decide which view to render
+       * ----------------------------------------------------------- */
+      function init() {
+        if (!Storage.isAvailable()) {
+          loadingScreen.textContent =
+            'Local storage is not available in this browser. HCM Lite requires localStorage to function.';
+          return;
+        }
+
+        const existingSession = Storage.session.get();
+        const company = Storage.company.get();
+
+        // If already logged in, skip straight to the right dashboard.
+        if (existingSession && existingSession.userId && company) {
+          redirectToDashboard(existingSession.role);
+          return;
+        }
+
+        loadingScreen.classList.add('hidden');
+        authShell.classList.remove('hidden');
+
+        if (!company) {
+          setupView.classList.remove('hidden');
+          loginView.classList.add('hidden');
+          resetNoteVisibility(false);
+        } else {
+          setupView.classList.add('hidden');
+          loginView.classList.remove('hidden');
+          loginCompanyName.textContent = `Sign in to ${company.name}`;
+          resetNoteVisibility(true);
+        }
+      }
+
+      function resetNoteVisibility(show) {
+        const note = document.getElementById('resetNote');
+        note.style.display = show ? 'block' : 'none';
+      }
+
+      document.addEventListener('DOMContentLoaded', init);
+    })();
+  </script>
+</body>
+</html>

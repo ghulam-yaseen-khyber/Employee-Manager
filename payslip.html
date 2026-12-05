@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>HCM Lite — Monthly Payslip</title>
+<link rel="stylesheet" href="css/style.css" />
+<style>
+  @media print {
+    body { background: #ffffff !important; }
+    .sidebar, .topbar, .no-print, .app-shell > aside { display: none !important; }
+    .main-wrapper { margin: 0 !important; padding: 0 !important; width: 100% !important; }
+    .card { border: none !important; box-shadow: none !important; padding: 0 !important; }
+  }
+  .payslip-container {
+    max-width: 750px;
+    margin: 0 auto;
+  }
+  .payslip-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    border-bottom: 2px solid var(--color-border);
+    padding-bottom: 1.25rem;
+    margin-bottom: 1.5rem;
+  }
+  .payslip-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 1.5rem;
+  }
+  .payslip-table th, .payslip-table td {
+    padding: 0.8rem 1rem;
+    border: 1px solid var(--color-border);
+    text-align: left;
+    font-size: 0.9rem;
+  }
+  .payslip-table th {
+    background: var(--color-bg);
+  }
+</style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- ============================= SIDEBAR ============================= -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar__brand">
+        <div class="logo-mark">HC</div>
+        <span>HCM Lite</span>
+      </div>
+      <nav class="sidebar__nav">
+        <div class="sidebar__section-title">My Workspace</div>
+        <a href="employee.html" class="sidebar__link">
+          <span class="icon">🏠</span> Overview
+        </a>
+        <a href="payslip.html" class="sidebar__link active">
+          <span class="icon">💰</span> Payslip
+        </a>
+
+        <div class="sidebar__section-title">Account</div>
+        <a href="#" class="sidebar__link" id="logoutLink">
+          <span class="icon">🚪</span> Logout
+        </a>
+      </nav>
+      <div class="sidebar__footer">HCM Lite v1.0</div>
+    </aside>
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+    <!-- ============================= MAIN ============================= -->
+    <div class="main-wrapper">
+      <header class="topbar">
+        <div class="topbar__left">
+          <button class="menu-toggle" id="menuToggle" aria-label="Toggle menu">☰</button>
+          <span class="topbar__title">Payslip</span>
+        </div>
+        <div class="topbar__right">
+          <div class="user-chip">
+            <div class="user-chip__avatar" id="userAvatar">E</div>
+            <div>
+              <div class="user-chip__name" id="userName">Employee</div>
+              <div class="user-chip__role">Employee</div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main class="content">
+        <div class="page-header no-print">
+          <div class="page-header__text">
+            <h1>Monthly Payslip</h1>
+            <p>View, print, or save your official salary statement.</p>
+          </div>
+          <div class="page-header__actions">
+            <input type="month" id="monthPicker" class="form-control" style="width: auto;" />
+            <button class="btn btn-primary" id="printBtn">🖨️ Print / Save PDF</button>
+          </div>
+        </div>
+
+        <div class="card payslip-container">
+          <div class="payslip-header">
+            <div>
+              <h2 id="companyNameDisplay">Company Name</h2>
+              <p class="text-muted" id="payslipMonthLabel" style="margin:0;">Monthly Salary Statement</p>
+            </div>
+            <div style="text-align: right;">
+              <span class="badge badge-success">Generated & Verified</span>
+            </div>
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; margin-bottom: 1.5rem; font-size: 0.9rem;">
+            <div>
+              <p style="margin-bottom: 0.4rem;"><strong>Employee Name:</strong> <span id="empName">—</span></p>
+              <p style="margin-bottom: 0.4rem;"><strong>Department:</strong> <span id="empDept">—</span></p>
+              <p style="margin-bottom: 0;"><strong>Position:</strong> <span id="empPos">—</span></p>
+            </div>
+            <div>
+              <p style="margin-bottom: 0.4rem;"><strong>Join Date:</strong> <span id="empJoin">—</span></p>
+              <p style="margin-bottom: 0.4rem;"><strong>Base Monthly Salary:</strong> <span id="empBaseSalary">—</span></p>
+              <p style="margin-bottom: 0;"><strong>Working Days in Month:</strong> <span id="totalWorkingDays">—</span></p>
+            </div>
+          </div>
+
+          <table class="payslip-table">
+            <thead>
+              <tr>
+                <th>Description</th>
+                <th style="text-align: right;">Amount (PKR)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Gross Monthly Salary (Base)</td>
+                <td style="text-align: right;" id="grossSalary">0</td>
+              </tr>
+              <tr>
+                <td>Absences Deduction (<span id="absentDaysCount">0</span> absent day(s))</td>
+                <td style="text-align: right; color: var(--color-danger);" id="absentDeduction">0</td>
+              </tr>
+              <tr>
+                <td>Half-Days Deduction (<span id="halfDaysCount">0</span> half-day(s) = <span id="halfDaysEquivalent">0</span> full day equiv)</td>
+                <td style="text-align: right; color: var(--color-danger);" id="halfDayDeduction">0</td>
+              </tr>
+              <tr style="font-weight: bold; background: var(--color-bg);">
+                <td>Net Payable Salary</td>
+                <td style="text-align: right; color: var(--color-primary);" id="netSalary">0</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div style="font-size: 0.8rem; color: var(--color-text-muted); text-align: center; border-top: 1px dashed var(--color-border); padding-top: 1rem;">
+            This is an automated digital payslip generated via HCM Lite. No physical signature required.
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="js/storage.js"></script>
+  <script>
+    (function () {
+      'use strict';
+
+      const session = Storage.session.get();
+      const company = Storage.company.get();
+
+      if (!company || !session || session.role === 'admin') {
+        window.location.href = 'index.html';
+        return;
+      }
+
+      let user = Storage.users.getById(session.userId);
+      if (!user) {
+        Storage.session.clear();
+        window.location.href = 'index.html';
+      }
+
+      const $ = (id) => document.getElementById(id);
+      $('userAvatar').textContent = user.name.charAt(0).toUpperCase();
+      $('userName').textContent = user.name;
+      $('companyNameDisplay').textContent = company.name;
+
+      // Sidebar toggles
+      $('menuToggle').addEventListener('click', () => {
+        $('sidebar').classList.add('open');
+        $('sidebarOverlay').classList.add('show');
+      });
+      $('sidebarOverlay').addEventListener('click', () => {
+        $('sidebar').classList.remove('open');
+        $('sidebarOverlay').classList.remove('show');
+      });
+      $('logoutLink').addEventListener('click', (e) => {
+        e.preventDefault();
+        Storage.session.clear();
+        window.location.href = 'index.html';
+      });
+
+      const monthPicker = $('monthPicker');
+      const currentMonth = new Date().toISOString().slice(0, 7);
+      monthPicker.value = currentMonth;
+
+      function renderPayslip() {
+        const ym = monthPicker.value;
+        const [y, m] = ym.split('-').map(Number);
+        const daysInMonth = new Date(y, m, 0).getDate();
+
+        // Calculate working days in month (skipping weekends: Sat/Sun)
+        let workingDays = 0;
+        for (let d = 1; d <= daysInMonth; d++) {
+          const date = new Date(y, m - 1, d);
+          const dow = date.getDay();
+          if (dow !== 0 && dow !== 6) workingDays++;
+        }
+
+        const attendanceRecords = Storage.attendance.find(a => a.userId === user.id && a.date.startsWith(ym));
+        const approvedLeaves = Storage.leaves.find(l => l.userId === user.id && l.status === 'approved');
+
+        let absentDays = 0;
+        let halfDays = 0;
+        const todayStr = new Date().toISOString().slice(0, 10);
+
+        for (let d = 1; d <= daysInMonth; d++) {
+          const dateStr = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+          const dateObj = new Date(y, m - 1, d);
+          const dow = dateObj.getDay();
+
+          if (dow === 0 || dow === 6) continue; // Skip weekends
+          if (dateStr > todayStr) continue; // Don't count future dates
+
+          const rec = attendanceRecords.find(a => a.date === dateStr);
+          const isOnLeave = approvedLeaves.some(l => dateStr >= l.startDate && dateStr <= l.endDate);
+
+          if (!rec && !isOnLeave) {
+            absentDays++;
+          } else if (rec && rec.status === 'half-day') {
+            halfDays++;
+          }
+        }
+
+        const baseSalary = Number(user.salary) || 0;
+        const perDaySalary = workingDays > 0 ? baseSalary / workingDays : 0;
+
+        // Deduction formula from PDF: Deduction = per day x (absent days + 0.5 x half days)[cite: 11]
+        const absentDeduction = perDaySalary * absentDays;
+        const halfDayDeduction = perDaySalary * 0.5 * halfDays;
+        const totalDeduction = absentDeduction + halfDayDeduction;
+        const netSalary = Math.max(0, baseSalary - totalDeduction);
+
+        // Populate DOM
+        $('empName').textContent = user.name;
+        $('empDept').textContent = user.department || '—';
+        $('empPos').textContent = user.position || '—';
+        $('empJoin').textContent = user.joinDate || '—';
+        $('empBaseSalary').textContent = baseSalary.toLocaleString() + ' PKR';
+        $('totalWorkingDays').textContent = workingDays;
+        $('payslipMonthLabel').textContent = `Salary Statement for ${formatMonthLabel(ym)}`;
+
+        $('grossSalary').textContent = baseSalary.toLocaleString() + ' PKR';
+        $('absentDaysCount').textContent = absentDays;
+        $('absentDeduction').textContent = '-' + absentDeduction.toLocaleString(undefined, { maximumFractionDigits: 0 }) + ' PKR';
+        $('halfDaysCount').textContent = halfDays;
+        $('halfDaysEquivalent').textContent = (halfDays * 0.5).toFixed(1);
+        $('halfDayDeduction').textContent = '-' + halfDayDeduction.toLocaleString(undefined, { maximumFractionDigits: 0 }) + ' PKR';
+        $('netSalary').textContent = netSalary.toLocaleString(undefined, { maximumFractionDigits: 0 }) + ' PKR';
+      }
+
+      function formatMonthLabel(ym) {
+        const [y, m] = ym.split('-');
+        const date = new Date(y, m - 1, 1);
+        return date.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+      }
+
+      monthPicker.addEventListener('change', renderPayslip);
+      $('printBtn').addEventListener('click', () => window.print());
+
+      renderPayslip();
+    })();
+  </script>
+</body>
+</html>

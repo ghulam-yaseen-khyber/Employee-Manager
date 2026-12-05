@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>HCM Lite — Admin Dashboard</title>
+<link rel="stylesheet" href="css/style.css" />
+<style>
+  .leave-reason-cell {
+    max-width: 220px;
+    white-space: normal;
+    color: var(--color-text-muted);
+    font-size: 0.82rem;
+  }
+  .section-loading {
+    padding: 2rem;
+    text-align: center;
+    color: var(--color-text-muted);
+    font-size: 0.85rem;
+  }
+</style>
+</head>
+<body>
+  <div class="app-shell">
+
+    <!-- ============================= SIDEBAR ============================= -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar__brand">
+        <div class="logo-mark">HC</div>
+        <span>HCM Lite</span>
+      </div>
+      <nav class="sidebar__nav">
+        <div class="sidebar__section-title">Main</div>
+        <a href="admin.html" class="sidebar__link active">
+          <span class="icon">📊</span> Dashboard
+        </a>
+        <a href="employees.html" class="sidebar__link">
+          <span class="icon">👥</span> Employees
+        </a>
+        <a href="attendance.html" class="sidebar__link">
+          <span class="icon">🕒</span> Attendance
+        </a>
+        <a href="leaves.html" class="sidebar__link">
+          <span class="icon">📅</span> Leave Requests
+        </a>
+
+        <div class="sidebar__section-title">Administration</div>
+        <a href="settings.html" class="sidebar__link">
+          <span class="icon">⚙️</span> Settings
+        </a>
+        <a href="#" class="sidebar__link" id="logoutLink">
+          <span class="icon">🚪</span> Logout
+        </a>
+      </nav>
+      <div class="sidebar__footer">HCM Lite v1.0 — Local Edition</div>
+    </aside>
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+    <!-- ============================= MAIN ============================= -->
+    <div class="main-wrapper">
+      <header class="topbar">
+        <div class="topbar__left">
+          <button class="menu-toggle" id="menuToggle" aria-label="Toggle menu">☰</button>
+          <span class="topbar__title">Dashboard</span>
+        </div>
+        <div class="topbar__right">
+          <div class="user-chip" id="userChip">
+            <div class="user-chip__avatar" id="userAvatar">A</div>
+            <div>
+              <div class="user-chip__name" id="userName">Admin</div>
+              <div class="user-chip__role" id="userRole">Administrator</div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main class="content">
+        <div class="page-header">
+          <div class="page-header__text">
+            <h1 id="greetingText">Welcome back 👋</h1>
+            <p id="todayDateDisplay"></p>
+          </div>
+          <div class="page-header__actions">
+            <button class="btn btn-secondary" id="refreshBtn">↻ Refresh</button>
+            <a href="employees.html" class="btn btn-primary">+ Add Employee</a>
+          </div>
+        </div>
+
+        <!-- Stat Cards -->
+        <div class="card-grid" id="statsGrid">
+          <div class="stat-card">
+            <div class="stat-card__info">
+              <div class="stat-card__label">Total Employees</div>
+              <div class="stat-card__value" id="statTotalEmployees">0</div>
+            </div>
+            <div class="stat-card__icon info">👥</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-card__info">
+              <div class="stat-card__label">Present Today</div>
+              <div class="stat-card__value" id="statPresent">0</div>
+            </div>
+            <div class="stat-card__icon success">✅</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-card__info">
+              <div class="stat-card__label">On Leave Today</div>
+              <div class="stat-card__value" id="statOnLeave">0</div>
+            </div>
+            <div class="stat-card__icon warning">🌴</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-card__info">
+              <div class="stat-card__label">Late Today</div>
+              <div class="stat-card__value" id="statLate">0</div>
+            </div>
+            <div class="stat-card__icon danger">⏰</div>
+          </div>
+        </div>
+
+        <div class="dashboard-grid">
+          <!-- Today's Attendance -->
+          <div class="card">
+            <div class="card__header">
+              <h3>Today's Attendance</h3>
+              <span class="badge badge-neutral" id="attendanceDateBadge"></span>
+            </div>
+            <div class="table-scroll">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Employee</th>
+                    <th>Check-In</th>
+                    <th>Check-Out</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="attendanceTableBody"></tbody>
+              </table>
+            </div>
+            <div class="empty-state hidden" id="attendanceEmpty">
+              <div class="empty-state__icon">🗂️</div>
+              <p>No employees yet. Add your team to start tracking attendance.</p>
+            </div>
+          </div>
+
+          <!-- Pending Leave Requests -->
+          <div class="card">
+            <div class="card__header">
+              <h3>Pending Leave Requests</h3>
+              <span class="badge badge-warning" id="pendingCountBadge">0</span>
+            </div>
+            <div class="table-scroll">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Employee</th>
+                    <th>Type</th>
+                    <th>Dates</th>
+                    <th>Days</th>
+                    <th style="text-align:right;">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="pendingLeavesBody"></tbody>
+              </table>
+            </div>
+            <div class="empty-state hidden" id="pendingLeavesEmpty">
+              <div class="empty-state__icon">🎉</div>
+              <p>No pending leave requests right now.</p>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script src="js/storage.js"></script>
+  <script>
+    (function () {
+      'use strict';
+
+      /** -----------------------------------------------------------
+       * Auth Guard — must run before anything else renders.
+       * Only logged-in Admins may view this page.
+       * --------------------------------------------------------- */
+      const session = Storage.session.get();
+      const company = Storage.company.get();
+
+      if (!company) {
+        window.location.href = 'index.html';
+        return;
+      }
+
+      if (!session || !session.userId || session.role !== 'admin') {
+        window.location.href = 'index.html';
+        return;
+      }
+
+      /** -----------------------------------------------------------
+       * DOM references
+       * --------------------------------------------------------- */
+      const sidebar = document.getElementById('sidebar');
+      const sidebarOverlay = document.getElementById('sidebarOverlay');
+      const menuToggle = document.getElementById('menuToggle');
+      const logoutLink = document.getElementById('logoutLink');
+      const refreshBtn = document.getElementById('refreshBtn');
+      const toastContainer = document.getElementById('toastContainer');
+
+      /** -----------------------------------------------------------
+       * Sidebar toggle (mobile)
+       * --------------------------------------------------------- */
+      function openSidebar() {
+        sidebar.classList.add('open');
+        sidebarOverlay.classList.add('show');
+      }
+      function closeSidebar() {
+        sidebar.classList.remove('open');
+        sidebarOverlay.classList.remove('show');
+      }
+      menuToggle.addEventListener('click', openSidebar);
+      sidebarOverlay.addEventListener('click', closeSidebar);
+
+      /** -----------------------------------------------------------
+       * Logout
+       * --------------------------------------------------------- */
+      logoutLink.addEventListener('click', (event) => {
+        event.preventDefault();
+        Storage.session.clear();
+        window.location.href = 'index.html';
+      });
+
+      /** -----------------------------------------------------------
+       * Toast helper
+       * --------------------------------------------------------- */
+      function showToast(message, type = 'info') {
+        const toast = document.createElement('div');
+        toast.className = `toast ${type}`;
+        toast.textContent = message;
+        toastContainer.appendChild(toast);
+        setTimeout(() => toast.remove(), 3500);
+      }
+
+      /** -----------------------------------------------------------
+       * User chip + greeting
+       * --------------------------------------------------------- */
+      function renderUserChip() {
+        const initials = (session.name || 'A')
+          .split(' ')
+          .map((part) => part.charAt(0))
+          .slice(0, 2)
+          .join('')
+          .toUpperCase();
+
+        document.getElementById('userAvatar').textContent = initials || 'A';
+        document.getElementById('userName').textContent = session.name || 'Admin';
+        document.getElementById('userRole').textContent = 'Administrator';
+        document.getElementById('greetingText').textContent = `Welcome back, ${
+          (session.name || 'Admin').split(' ')[0]
+        } 👋`;
+      }
+
+      function renderTodayDate() {
+        const now = new Date();
+        const formatted = now.toLocaleDateString(undefined, {
+          weekday: 'long',
+          year: 'numeric',
+          month: 'long',
+          day: 'numeric',
+        });
+        document.getElementById('todayDateDisplay').textContent = formatted;
+        document.getElementById('attendanceDateBadge').textContent = formatted;
+      }
+
+      /** -----------------------------------------------------------
+       * Date helpers
+       * --------------------------------------------------------- */
+      function getTodayStr() {
+        return new Date().toISOString().slice(0, 10);
+      }
+
+      function formatTime(value) {
+        if (!value) return '—';
+        return value;
+      }
+
+      function initials(name) {
+        return (name || '?')
+          .split(' ')
+          .map((p) => p.charAt(0))
+          .slice(0, 2)
+          .join('')
+          .toUpperCase();
+      }
+
+      /** -----------------------------------------------------------
+       * Status badge builder
+       * --------------------------------------------------------- */
+      function attendanceBadge(status) {
+        const map = {
+          present: { cls: 'badge-success', label: 'Present' },
+          late: { cls: 'badge-warning', label: 'Late' },
+          absent: { cls: 'badge-danger', label: 'Absent' },
+          'on-leave': { cls: 'badge-info', label: 'On Leave' },
+        };
+        const entry = map[status] || { cls: 'badge-neutral', label: 'Not Checked In' };
+        return `<span class="badge ${entry.cls}">${entry.label}</span>`;
+      }
+
+      function leaveTypeLabel(type) {
+        const labels = {
+          annual: 'Annual Leave',
+          sick: 'Sick Leave',
+          unpaid: 'Unpaid Leave',
+          other: 'Other',
+        };
+        return labels[type] || (type ? type.charAt(0).toUpperCase() + type.slice(1) : 'Leave');
+      }
+
+      /** -----------------------------------------------------------
+       * Core data loading + rendering
+       * --------------------------------------------------------- */
+      function loadDashboard() {
+        const users = Storage.users.getAll();
+        const employees = users.filter((u) => u.role === 'employee');
+        const attendanceRecords = Storage.attendance.getAll();
+        const leaveRecords = Storage.leaves.getAll();
+        const today = getTodayStr();
+
+        const todaysAttendance = attendanceRecords.filter((a) => a.date === today);
+        const approvedLeavesToday = leaveRecords.filter(
+          (l) => l.status === 'approved' && today >= l.startDate && today <= l.endDate
+        );
+        const onLeaveUserIds = new Set(approvedLeavesToday.map((l) => l.userId));
+
+        const presentCount = todaysAttendance.filter((a) => a.status === 'present').length;
+        const lateCount = todaysAttendance.filter((a) => a.status === 'late').length;
+        const onLeaveCount = onLeaveUserIds.size;
+
+        // ---- Stat cards ----
+        document.getElementById('statTotalEmployees').textContent = employees.length;
+        document.getElementById('statPresent').textContent = presentCount;
+        document.getElementById('statOnLeave').textContent = onLeaveCount;
+        document.getElementById('statLate').textContent = lateCount;
+
+        // ---- Today's attendance table ----
+        renderAttendanceTable(employees, todaysAttendance, onLeaveUserIds);
+
+        // ---- Pending leave requests ----
+        const pendingLeaves = leaveRecords
+          .filter((l) => l.status === 'pending')
+          .sort((a, b) => new Date(a.startDate) - new Date(b.startDate));
+        renderPendingLeaves(pendingLeaves, users);
+      }
+
+      function renderAttendanceTable(employees, todaysAttendance, onLeaveUserIds) {
+        const tbody = document.getElementById('attendanceTableBody');
+        const emptyState = document.getElementById('attendanceEmpty');
+        tbody.innerHTML = '';
+
+        if (employees.length === 0) {
+          emptyState.classList.remove('hidden');
+          return;
+        }
+        emptyState.classList.add('hidden');
+
+        const attendanceByUser = new Map(todaysAttendance.map((rec) => [rec.userId, rec]));
+
+        employees.forEach((employee) => {
+          const record = attendanceByUser.get(employee.id);
+          const isOnLeave = onLeaveUserIds.has(employee.id);
+          const status = isOnLeave ? 'on-leave' : record ? record.status : null;
+
+          const row = document.createElement('tr');
+          row.innerHTML = `
+            <td>
+              <span class="mobile-label">Employee</span>
+              <div class="cell-employee">
+                <div class="cell-employee__avatar">${initials(employee.name)}</div>
+                <div>
+                  <div class="cell-employee__name">${escapeHtml(employee.name || 'Unnamed')}</div>
+                  <div class="cell-employee__meta">${escapeHtml(employee.department || 'General')}</div>
+                </div>
+              </div>
+            </td>
+            <td><span class="mobile-label">Check-In</span>${formatTime(record && record.checkIn)}</td>
+            <td><span class="mobile-label">Check-Out</span>${formatTime(record && record.checkOut)}</td>
+            <td><span class="mobile-label">Status</span>${attendanceBadge(status)}</td>
+          `;
+          tbody.appendChild(row);
+        });
+      }
+
+      function renderPendingLeaves(pendingLeaves, users) {
+        const tbody = document.getElementById('pendingLeavesBody');
+        const emptyState = document.getElementById('pendingLeavesEmpty');
+        const countBadge = document.getElementById('pendingCountBadge');
+        tbody.innerHTML = '';
+
+        countBadge.textContent = pendingLeaves.length;
+
+        if (pendingLeaves.length === 0) {
+          emptyState.classList.remove('hidden');
+          return;
+        }
+        emptyState.classList.add('hidden');
+
+        const usersById = new Map(users.map((u) => [u.id, u]));
+
+        pendingLeaves.forEach((leave) => {
+          const employee = usersById.get(leave.userId);
+          const employeeName = employee ? employee.name : 'Unknown Employee';
+          const days =
+            leave.totalDays ||
+            calculateDays(leave.startDate, leave.endDate);
+
+          const row = document.createElement('tr');
+          row.innerHTML = `
+            <td>
+              <span class="mobile-label">Employee</span>
+              <div class="cell-employee">
+                <div class="cell-employee__avatar">${initials(employeeName)}</div>
+                <div>
+                  <div class="cell-employee__name">${escapeHtml(employeeName)}</div>
+                  <div class="cell-employee__meta">${escapeHtml((employee && employee.department) || '')}</div>
+                </div>
+              </div>
+            </td>
+            <td><span class="mobile-label">Type</span>${escapeHtml(leaveTypeLabel(leave.leaveType))}</td>
+            <td><span class="mobile-label">Dates</span>${formatDateRange(leave.startDate, leave.endDate)}</td>
+            <td><span class="mobile-label">Days</span>${days}</td>
+            <td>
+              <span class="mobile-label">Actions</span>
+              <div class="row-actions">
+                <button class="btn btn-sm btn-success" data-approve="${leave.id}">Approve</button>
+                <button class="btn btn-sm btn-outline-danger" data-reject="${leave.id}">Reject</button>
+              </div>
+            </td>
+          `;
+          tbody.appendChild(row);
+        });
+
+        tbody.querySelectorAll('[data-approve]').forEach((btn) => {
+          btn.addEventListener('click', () => handleLeaveDecision(btn.getAttribute('data-approve'), 'approved'));
+        });
+        tbody.querySelectorAll('[data-reject]').forEach((btn) => {
+          btn.addEventListener('click', () => handleLeaveDecision(btn.getAttribute('data-reject'), 'rejected'));
+        });
+      }
+
+      function handleLeaveDecision(leaveId, decision) {
+        const updated = Storage.leaves.update(leaveId, {
+          status: decision,
+          reviewedBy: session.userId,
+          reviewedAt: new Date().toISOString(),
+        });
+
+        if (updated) {
+          showToast(
+            decision === 'approved' ? 'Leave request approved.' : 'Leave request rejected.',
+            decision === 'approved' ? 'success' : 'danger'
+          );
+          loadDashboard();
+        } else {
+          showToast('Unable to update this leave request.', 'danger');
+        }
+      }
+
+      function calculateDays(startDate, endDate) {
+        if (!startDate || !endDate) return '—';
+        const start = new Date(startDate);
+        const end = new Date(endDate);
+        const diff = Math.round((end - start) / (1000 * 60 * 60 * 24)) + 1;
+        return diff > 0 ? diff : '—';
+      }
+
+      function formatDateRange(startDate, endDate) {
+        if (!startDate) return '—';
+        const options = { month: 'short', day: 'numeric' };
+        const start = new Date(startDate).toLocaleDateString(undefined, options);
+        if (!endDate || endDate === startDate) return start;
+        const end = new Date(endDate).toLocaleDateString(undefined, options);
+        return `${start} – ${end}`;
+      }
+
+      function escapeHtml(str) {
+        const div = document.createElement('div');
+        div.textContent = str == null ? '' : String(str);
+        return div.innerHTML;
+      }
+
+      /** -----------------------------------------------------------
+       * Init
+       * --------------------------------------------------------- */
+      refreshBtn.addEventListener('click', () => {
+        loadDashboard();
+        showToast('Dashboard refreshed.', 'info');
+      });
+
+      renderUserChip();
+      renderTodayDate();
+      loadDashboard();
+    })();
+  </script>
+</body>
+</html>

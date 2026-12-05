@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>HCM Lite — Leave Requests</title>
+<link rel="stylesheet" href="css/style.css" />
+<style>
+  .modal-overlay.hidden { display: none; }
+
+  .leave-reason-cell {
+    max-width: 240px;
+    white-space: normal;
+    font-size: 0.82rem;
+    color: var(--color-text-muted);
+  }
+
+  .balance-pill {
+    font-size: 0.75rem;
+    color: var(--color-text-muted);
+    margin-top: 0.15rem;
+  }
+
+  .balance-pill strong { color: var(--color-text); }
+
+  .review-summary {
+    background: var(--color-bg);
+    border-radius: var(--radius-md);
+    padding: 1rem;
+    margin-bottom: 1.25rem;
+    font-size: 0.88rem;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.6rem 1rem;
+  }
+
+  .review-summary div span:first-child {
+    display: block;
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--color-text-muted);
+  }
+
+  .review-summary div span:last-child { font-weight: 600; }
+
+  .review-summary .full { grid-column: 1 / -1; }
+
+  .review-summary .full span:last-child {
+    font-weight: 400;
+    color: var(--color-text);
+  }
+
+  .decision-toggle {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 1.25rem;
+  }
+
+  .decision-toggle button {
+    flex: 1;
+    padding: 0.65rem;
+    border-radius: var(--radius-md);
+    border: 2px solid var(--color-border);
+    background: var(--color-surface);
+    font-weight: 600;
+    font-size: 0.88rem;
+    color: var(--color-text-muted);
+    transition: all var(--transition-fast);
+  }
+
+  .decision-toggle button.approve.active {
+    border-color: var(--color-success);
+    background: var(--color-success-light);
+    color: var(--color-success);
+  }
+
+  .decision-toggle button.reject.active {
+    border-color: var(--color-danger);
+    background: var(--color-danger-light);
+    color: var(--color-danger);
+  }
+
+  .tabs { margin-bottom: 0; border-bottom: none; }
+</style>
+</head>
+<body>
+  <div class="app-shell">
+
+    <!-- ============================= SIDEBAR ============================= -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar__brand">
+        <div class="logo-mark">HC</div>
+        <span>HCM Lite</span>
+      </div>
+      <nav class="sidebar__nav">
+        <div class="sidebar__section-title">Main</div>
+        <a href="admin.html" class="sidebar__link"><span class="icon">📊</span> Dashboard</a>
+        <a href="employees.html" class="sidebar__link"><span class="icon">👥</span> Employees</a>
+        <a href="attendance.html" class="sidebar__link"><span class="icon">🕒</span> Attendance</a>
+        <a href="leaves.html" class="sidebar__link active"><span class="icon">📅</span> Leave Requests</a>
+
+        <div class="sidebar__section-title">Administration</div>
+        <a href="settings.html" class="sidebar__link"><span class="icon">⚙️</span> Settings</a>
+        <a href="#" class="sidebar__link" id="logoutLink"><span class="icon">🚪</span> Logout</a>
+      </nav>
+      <div class="sidebar__footer">HCM Lite v1.0 — Local Edition</div>
+    </aside>
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+    <!-- ============================= MAIN ============================= -->
+    <div class="main-wrapper">
+      <header class="topbar">
+        <div class="topbar__left">
+          <button class="menu-toggle" id="menuToggle" aria-label="Toggle menu">☰</button>
+          <span class="topbar__title">Leave Requests</span>
+        </div>
+        <div class="topbar__right">
+          <div class="user-chip">
+            <div class="user-chip__avatar" id="userAvatar">A</div>
+            <div>
+              <div class="user-chip__name" id="userName">Admin</div>
+              <div class="user-chip__role">Administrator</div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main class="content">
+        <div class="page-header">
+          <div class="page-header__text">
+            <h1>Leave Requests</h1>
+            <p>Review, approve, or reject employee leave applications.</p>
+          </div>
+        </div>
+
+        <!-- Stats -->
+        <div class="card-grid">
+          <div class="stat-card">
+            <div class="stat-card__info">
+              <div class="stat-card__label">Pending</div>
+              <div class="stat-card__value" id="statPending">0</div>
+            </div>
+            <div class="stat-card__icon warning">⏳</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-card__info">
+              <div class="stat-card__label">Approved</div>
+              <div class="stat-card__value" id="statApproved">0</div>
+            </div>
+            <div class="stat-card__icon success">✅</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-card__info">
+              <div class="stat-card__label">Rejected</div>
+              <div class="stat-card__value" id="statRejected">0</div>
+            </div>
+            <div class="stat-card__icon danger">✖</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-card__info">
+              <div class="stat-card__label">On Leave Today</div>
+              <div class="stat-card__value" id="statOnLeaveToday">0</div>
+            </div>
+            <div class="stat-card__icon info">🌴</div>
+          </div>
+        </div>
+
+        <!-- Table -->
+        <div class="table-wrapper">
+          <div class="table-toolbar">
+            <div class="tabs" id="statusTabs">
+              <a href="#" class="tab-link active" data-status="pending">Pending</a>
+              <a href="#" class="tab-link" data-status="approved">Approved</a>
+              <a href="#" class="tab-link" data-status="rejected">Rejected</a>
+              <a href="#" class="tab-link" data-status="">All</a>
+            </div>
+            <div class="table-toolbar__filters">
+              <div class="table-toolbar__search">
+                <input type="search" id="searchInput" class="form-control" placeholder="Search employee…" />
+              </div>
+              <select id="typeFilter" class="form-control">
+                <option value="">All Types</option>
+                <option value="annual">Annual</option>
+                <option value="sick">Sick</option>
+                <option value="unpaid">Unpaid</option>
+                <option value="other">Other</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Employee</th>
+                  <th>Type</th>
+                  <th>Dates</th>
+                  <th>Days</th>
+                  <th>Reason</th>
+                  <th>Status</th>
+                  <th style="text-align:right;">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="leavesBody"></tbody>
+            </table>
+          </div>
+
+          <div class="empty-state hidden" id="emptyState">
+            <div class="empty-state__icon">📭</div>
+            <p id="emptyMessage">No leave requests found.</p>
+          </div>
+
+          <div class="table-footer">
+            <span id="resultsCount">Showing 0 requests</span>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- ============================= REVIEW MODAL ============================= -->
+  <div class="modal-overlay hidden" id="reviewModal" role="dialog" aria-modal="true">
+    <div class="modal">
+      <div class="modal__header">
+        <h3 id="reviewTitle">Review Leave Request</h3>
+        <button type="button" class="modal__close" id="reviewClose" aria-label="Close">✕</button>
+      </div>
+      <form id="reviewForm" novalidate>
+        <input type="hidden" id="reviewLeaveId" />
+        <div class="modal__body">
+          <div id="reviewAlert" class="alert alert-warning hidden" role="alert"></div>
+
+          <div class="review-summary">
+            <div><span>Employee</span><span id="rvEmployee">—</span></div>
+            <div><span>Department</span><span id="rvDepartment">—</span></div>
+            <div><span>Leave Type</span><span id="rvType">—</span></div>
+            <div><span>Duration</span><span id="rvDays">—</span></div>
+            <div><span>Dates</span><span id="rvDates">—</span></div>
+            <div><span>Balance (available → after)</span><span id="rvBalance">—</span></div>
+            <div class="full"><span>Reason</span><span id="rvReason">—</span></div>
+          </div>
+
+          <div class="decision-toggle" id="decisionToggle">
+            <button type="button" class="approve" data-decision="approved">✓ Approve</button>
+            <button type="button" class="reject" data-decision="rejected">✕ Reject</button>
+          </div>
+
+          <div class="form-group" id="group-comment">
+            <label class="form-label" for="comment">Comment <span class="required" id="commentRequired" style="display:none;">*</span></label>
+            <textarea id="comment" class="form-control" placeholder="Add a note for the employee (required when rejecting)"></textarea>
+            <div class="error-message" id="error-comment"></div>
+          </div>
+        </div>
+        <div class="modal__footer">
+          <button type="button" class="btn btn-secondary" id="reviewCancel">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="reviewSubmit">Submit Decision</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script src="js/storage.js"></script>
+  <script>
+    (function () {
+      'use strict';
+
+      /** =============================================================
+       * 1. Auth guard — Admin only
+       * =========================================================== */
+      const session = Storage.session.get();
+      const company = Storage.company.get();
+      if (!company || !session || !session.userId || session.role !== 'admin') {
+        window.location.href = 'index.html';
+        return;
+      }
+
+      const BALANCE_DEDUCTING_TYPES = ['annual', 'sick', 'other'];
+      const $ = (id) => document.getElementById(id);
+
+      /** =============================================================
+       * 2. Shell
+       * =========================================================== */
+      $('menuToggle').addEventListener('click', () => {
+        $('sidebar').classList.add('open');
+        $('sidebarOverlay').classList.add('show');
+      });
+      $('sidebarOverlay').addEventListener('click', () => {
+        $('sidebar').classList.remove('open');
+        $('sidebarOverlay').classList.remove('show');
+      });
+      $('logoutLink').addEventListener('click', (e) => {
+        e.preventDefault();
+        Storage.session.clear();
+        window.location.href = 'index.html';
+      });
+      $('userAvatar').textContent = initials(session.name) || 'A';
+      $('userName').textContent = session.name || 'Admin';
+
+      /** =============================================================
+       * 3. Utilities
+       * =========================================================== */
+      function initials(name) {
+        return (name || '?').split(' ').filter(Boolean).map((p) => p[0]).slice(0, 2).join('').toUpperCase();
+      }
+      function escapeHtml(v) {
+        const d = document.createElement('div');
+        d.textContent = v == null ? '' : String(v);
+        return d.innerHTML;
+      }
+      function todayStr() {
+        const n = new Date();
+        return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}`;
+      }
+      function formatDate(s, opts) {
+        if (!s) return '—';
+        return new Date(s + 'T00:00:00').toLocaleDateString(undefined, opts || { month: 'short', day: 'numeric', year: 'numeric' });
+      }
+      function dateRange(l) {
+        if (l.startDate === l.endDate) return formatDate(l.startDate);
+        return `${formatDate(l.startDate, { month: 'short', day: 'numeric' })} – ${formatDate(l.endDate)}`;
+      }
+      function daysInclusive(a, b) {
+        const diff = Math.round((new Date(b + 'T00:00:00') - new Date(a + 'T00:00:00')) / 86400000) + 1;
+        return diff > 0 ? diff : 0;
+      }
+      function typeLabel(t) {
+        return { annual: 'Annual', sick: 'Sick', unpaid: 'Unpaid', other: 'Other' }[t] || t || 'Leave';
+      }
+      function statusBadge(s) {
+        const map = {
+          pending: ['badge-warning', 'Pending'],
+          approved: ['badge-success', 'Approved'],
+          rejected: ['badge-danger', 'Rejected'],
+        };
+        const [cls, label] = map[s] || ['badge-neutral', s];
+        return `<span class="badge ${cls}">${label}</span>`;
+      }
+      function showToast(message, type = 'info') {
+        const t = document.createElement('div');
+        t.className = `toast ${type}`;
+        t.textContent = message;
+        $('toastContainer').appendChild(t);
+        setTimeout(() => t.remove(), 3500);
+      }
+
+      /** =============================================================
+       * 4. Balance helpers
+       * =========================================================== */
+      function quotaFor(user) {
+        if (!user) return Number(company.leaveQuota) || 0;
+        return user.leaveQuota != null ? Number(user.leaveQuota) : Number(company.leaveQuota) || 0;
+      }
+      function usedDaysFor(userId, allLeaves) {
+        return allLeaves
+          .filter((l) => l.userId === userId && l.status === 'approved' && BALANCE_DEDUCTING_TYPES.includes(l.leaveType))
+          .reduce((s, l) => s + (Number(l.totalDays) || daysInclusive(l.startDate, l.endDate)), 0);
+      }
+      function balanceFor(user, allLeaves) {
+        return Math.max(0, quotaFor(user) - usedDaysFor(user ? user.id : null, allLeaves));
+      }
+
+      /** =============================================================
+       * 5. State + rendering
+       * =========================================================== */
+      let activeStatus = 'pending';
+
+      function render() {
+        const allLeaves = Storage.leaves.getAll();
+        const users = Storage.users.getAll();
+        const usersById = new Map(users.map((u) => [u.id, u]));
+        const today = todayStr();
+
+        // Stats
+        $('statPending').textContent = allLeaves.filter((l) => l.status === 'pending').length;
+        $('statApproved').textContent = allLeaves.filter((l) => l.status === 'approved').length;
+        $('statRejected').textContent = allLeaves.filter((l) => l.status === 'rejected').length;
+        $('statOnLeaveToday').textContent = new Set(
+          allLeaves.filter((l) => l.status === 'approved' && today >= l.startDate && today <= l.endDate).map((l) => l.userId)
+        ).size;
+
+        // Filters
+        const q = $('searchInput').value.trim().toLowerCase();
+        const type = $('typeFilter').value;
+
+        const filtered = allLeaves
+          .filter((l) => !activeStatus || l.status === activeStatus)
+          .filter((l) => !type || l.leaveType === type)
+          .filter((l) => {
+            if (!q) return true;
+            const u = usersById.get(l.userId);
+            return [u && u.name, u && u.email, u && u.department].map((v) => (v || '').toLowerCase()).join(' ').includes(q);
+          })
+          .sort((a, b) => {
+            if (activeStatus === 'pending') return a.startDate.localeCompare(b.startDate);
+            return (b.createdAt || '').localeCompare(a.createdAt || '');
+          });
+
+        const tbody = $('leavesBody');
+        tbody.innerHTML = '';
+        $('emptyState').classList.toggle('hidden', filtered.length > 0);
+        $('emptyMessage').textContent = allLeaves.length === 0
+          ? 'No leave requests have been submitted yet.'
+          : activeStatus === 'pending' && !q && !type
+            ? 'All caught up — no pending requests. 🎉'
+            : 'No requests match the current filters.';
+
+        filtered.forEach((l) => {
+          const u = usersById.get(l.userId);
+          const name = u ? u.name : 'Unknown (deleted)';
+          const balance = balanceFor(u, allLeaves);
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td>
+              <span class="mobile-label">Employee</span>
+              <div class="cell-employee">
+                <div class="cell-employee__avatar">${initials(name)}</div>
+                <div>
+                  <div class="cell-employee__name">${escapeHtml(name)}</div>
+                  <div class="cell-employee__meta">${escapeHtml((u && u.department) || '')}</div>
+                  <div class="balance-pill">Balance: <strong>${balance}</strong> / ${quotaFor(u)} days</div>
+                </div>
+              </div>
+            </td>
+            <td><span class="mobile-label">Type</span>${typeLabel(l.leaveType)}</td>
+            <td><span class="mobile-label">Dates</span>${dateRange(l)}</td>
+            <td><span class="mobile-label">Days</span>${l.totalDays || daysInclusive(l.startDate, l.endDate)}</td>
+            <td class="leave-reason-cell"><span class="mobile-label">Reason</span>${escapeHtml(l.reason || '—')}</td>
+            <td>
+              <span class="mobile-label">Status</span>
+              ${statusBadge(l.status)}
+              ${l.adminComment ? `<div class="balance-pill" title="${escapeHtml(l.adminComment)}">💬 ${escapeHtml(l.adminComment.length > 40 ? l.adminComment.slice(0, 40) + '…' : l.adminComment)}</div>` : ''}
+            </td>
+            <td>
+              <span class="mobile-label">Actions</span>
+              <div class="row-actions">
+                ${l.status === 'pending'
+                  ? `<button class="btn btn-sm btn-success" data-review="${l.id}" data-decision="approved">Approve</button>
+                     <button class="btn btn-sm btn-outline-danger" data-review="${l.id}" data-decision="rejected">Reject</button>`
+                  : `<button class="btn btn-sm btn-secondary" data-review="${l.id}" data-decision="">Revise</button>`}
+              </div>
+            </td>
+          `;
+          tbody.appendChild(tr);
+        });
+
+        $('resultsCount').textContent = `Showing ${filtered.length} of ${allLeaves.length} request${allLeaves.length === 1 ? '' : 's'}`;
+      }
+
+      /** =============================================================
+       * 6. Review modal
+       * =========================================================== */
+      const reviewModal = $('reviewModal');
+      let currentDecision = 'approved';
+
+      function setDecision(decision) {
+        currentDecision = decision;
+        document.querySelectorAll('#decisionToggle button').forEach((b) => {
+          b.classList.toggle('active', b.getAttribute('data-decision') === decision);
+        });
+        $('commentRequired').style.display = decision === 'rejected' ? '' : 'none';
+        $('reviewSubmit').textContent = decision === 'approved' ? 'Approve Leave' : 'Reject Leave';
+        $('reviewSubmit').className = `btn ${decision === 'approved' ? 'btn-success' : 'btn-danger'}`;
+        updateBalancePreview();
+      }
+
+      document.querySelectorAll('#decisionToggle button').forEach((b) => {
+        b.addEventListener('click', () => setDecision(b.getAttribute('data-decision')));
+      });
+
+      function clearReviewErrors() {
+        $('group-comment').classList.remove('has-error');
+        $('error-comment').textContent = '';
+        $('reviewAlert').classList.add('hidden');
+        $('reviewAlert').textContent = '';
+      }
+
+      function updateBalancePreview() {
+        const leave = Storage.leaves.getById($('reviewLeaveId').value);
+        if (!leave) return;
+        const allLeaves = Storage.leaves.getAll();
+        const user = Storage.users.getById(leave.userId);
+        const deducts = BALANCE_DEDUCTING_TYPES.includes(leave.leaveType);
+
+        // "available" excludes this leave itself if it was previously approved
+        let available = balanceFor(user, allLeaves);
+        if (leave.status === 'approved' && deducts) available += Number(leave.totalDays) || 0;
+
+        const after = currentDecision === 'approved' && deducts ? available - (Number(leave.totalDays) || 0) : available;
+        $('rvBalance').textContent = deducts ? `${available} → ${after} days` : `${available} days (unpaid, no deduction)`;
+
+        const alertEl = $('reviewAlert');
+        if (currentDecision === 'approved' && deducts && after < 0) {
+          alertEl.textContent = `Warning: approving will exceed this employee's balance by ${Math.abs(after)} day(s).`;
+          alertEl.classList.remove('hidden');
+        } else {
+          alertEl.classList.add('hidden');
+        }
+      }
+
+      function openReview(leaveId, presetDecision) {
+        const leave = Storage.leaves.getById(leaveId);
+        if (!leave) { showToast('Leave request not found.', 'danger'); return; }
+        const user = Storage.users.getById(leave.userId);
+
+        clearReviewErrors();
+        $('reviewLeaveId').value = leave.id;
+        $('reviewTitle').textContent = leave.status === 'pending' ? 'Review Leave Request' : 'Revise Decision';
+        $('rvEmployee').textContent = user ? user.name : 'Unknown (deleted)';
+        $('rvDepartment').textContent = (user && user.department) || '—';
+        $('rvType').textContent = typeLabel(leave.leaveType);
+        $('rvDays').textContent = `${leave.totalDays || daysInclusive(leave.startDate, leave.endDate)} day(s)`;
+        $('rvDates').textContent = dateRange(leave);
+        $('rvReason').textContent = leave.reason || '—';
+        $('comment').value = leave.adminComment || '';
+
+        setDecision(presetDecision || (leave.status === 'rejected' ? 'rejected' : 'approved'));
+        reviewModal.classList.remove('hidden');
+        setTimeout(() => $('comment').focus(), 50);
+      }
+
+      function closeReview() {
+        reviewModal.classList.add('hidden');
+      }
+
+      $('reviewClose').addEventListener('click', closeReview);
+      $('reviewCancel').addEventListener('click', closeReview);
+      reviewModal.addEventListener('click', (e) => { if (e.target === reviewModal) closeReview(); });
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeReview(); });
+
+      $('reviewForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        clearReviewErrors();
+
+        const leaveId = $('reviewLeaveId').value;
+        const comment = $('comment').value.trim();
+        const leave = Storage.leaves.getById(leaveId);
+        if (!leave) { showToast('Leave request not found.', 'danger'); closeReview(); return; }
+
+        if (currentDecision === 'rejected' && !comment) {
+          $('group-comment').classList.add('has-error');
+          $('error-comment').textContent = 'A comment is required when rejecting a request.';
+          return;
+        }
+
+        // Persist decision on the leave record
+        Storage.leaves.update(leaveId, {
+          status: currentDecision,
+          adminComment: comment,
+          reviewedBy: session.userId,
+          reviewedByName: session.name,
+          reviewedAt: new Date().toISOString(),
+        });
+
+        // Keep a cached remaining balance on the user record (derived from approved leaves)
+        const user = Storage.users.getById(leave.userId);
+        if (user) {
+          const allLeaves = Storage.leaves.getAll();
+          const used = usedDaysFor(user.id, allLeaves);
+          Storage.users.update(user.id, {
+            leaveUsed: used,
+            leaveBalance: Math.max(0, quotaFor(user) - used),
+          });
+        }
+
+        closeReview();
+        showToast(
+          currentDecision === 'approved' ? 'Leave approved and balance updated.' : 'Leave request rejected.',
+          currentDecision === 'approved' ? 'success' : 'danger'
+        );
+        render();
+      });
+
+      /** =============================================================
+       * 7. Events: tabs, filters, table actions
+       * =========================================================== */
+      $('statusTabs').addEventListener('click', (e) => {
+        const tab = e.target.closest('[data-status]');
+        if (!tab) return;
+        e.preventDefault();
+        document.querySelectorAll('#statusTabs .tab-link').forEach((t) => t.classList.remove('active'));
+        tab.classList.add('active');
+        activeStatus = tab.getAttribute('data-status');
+        render();
+      });
+
+      $('searchInput').addEventListener('input', render);
+      $('typeFilter').addEventListener('change', render);
+
+      $('leavesBody').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-review]');
+        if (!btn) return;
+        openReview(btn.getAttribute('data-review'), btn.getAttribute('data-decision') || null);
+      });
+
+      /** =============================================================
+       * 8. Init
+       * =========================================================== */
+      render();
+    })();
+  </script>
+</body>
+</html>

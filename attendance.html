@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>HCM Lite — Attendance</title>
+<link rel="stylesheet" href="css/style.css" />
+<style>
+  .modal-overlay.hidden {
+    display: none;
+  }
+
+  .hours-cell {
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+  }
+</style>
+</head>
+<body>
+  <div class="app-shell">
+
+    <!-- ============================= SIDEBAR ============================= -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar__brand">
+        <div class="logo-mark">HC</div>
+        <span>HCM Lite</span>
+      </div>
+      <nav class="sidebar__nav">
+        <div class="sidebar__section-title">Main</div>
+        <a href="admin.html" class="sidebar__link">
+          <span class="icon">📊</span> Dashboard
+        </a>
+        <a href="employees.html" class="sidebar__link">
+          <span class="icon">👥</span> Employees
+        </a>
+        <a href="attendance.html" class="sidebar__link active">
+          <span class="icon">🕒</span> Attendance
+        </a>
+        <a href="leaves.html" class="sidebar__link">
+          <span class="icon">📅</span> Leave Requests
+        </a>
+
+        <div class="sidebar__section-title">Administration</div>
+        <a href="settings.html" class="sidebar__link">
+          <span class="icon">⚙️</span> Settings
+        </a>
+        <a href="#" class="sidebar__link" id="logoutLink">
+          <span class="icon">🚪</span> Logout
+        </a>
+      </nav>
+      <div class="sidebar__footer">HCM Lite v1.0 — Local Edition</div>
+    </aside>
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+    <!-- ============================= MAIN ============================= -->
+    <div class="main-wrapper">
+      <header class="topbar">
+        <div class="topbar__left">
+          <button class="menu-toggle" id="menuToggle" aria-label="Toggle menu">☰</button>
+          <span class="topbar__title">Attendance</span>
+        </div>
+        <div class="topbar__right">
+          <div class="user-chip" id="userChip">
+            <div class="user-chip__avatar" id="userAvatar">A</div>
+            <div>
+              <div class="user-chip__name" id="userName">Admin</div>
+              <div class="user-chip__role">Administrator</div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main class="content">
+        <div class="page-header">
+          <div class="page-header__text">
+            <h1>Attendance</h1>
+            <p>Track daily check-ins, check-outs, working hours, and attendance status.</p>
+          </div>
+          <div class="page-header__actions">
+            <input type="date" id="datePicker" class="form-control" style="width: auto;" />
+            <button class="btn btn-primary" id="markAttendanceBtn">+ Mark / Edit Attendance</button>
+          </div>
+        </div>
+
+        <!-- Summary Cards -->
+        <div class="card-grid">
+          <div class="stat-card">
+            <div class="stat-card__info">
+              <div class="stat-card__label">Present</div>
+              <div class="stat-card__value" id="statPresent">0</div>
+            </div>
+            <div class="stat-card__icon success">✅</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-card__info">
+              <div class="stat-card__label">Late</div>
+              <div class="stat-card__value" id="statLate">0</div>
+            </div>
+            <div class="stat-card__icon warning">⏰</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-card__info">
+              <div class="stat-card__label">Half Day</div>
+              <div class="stat-card__value" id="statHalfDay">0</div>
+            </div>
+            <div class="stat-card__icon info">🌓</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-card__info">
+              <div class="stat-card__label">On Leave / Absent</div>
+              <div class="stat-card__value" id="statAbsentOrLeave">0</div>
+            </div>
+            <div class="stat-card__icon danger">🌴</div>
+          </div>
+        </div>
+
+        <!-- Attendance Table -->
+        <div class="table-wrapper">
+          <div class="table-toolbar">
+            <div class="table-toolbar__search">
+              <input type="search" id="searchInput" class="form-control" placeholder="Search employee or department…" />
+            </div>
+            <div class="table-toolbar__filters">
+              <select id="statusFilter" class="form-control">
+                <option value="">All Statuses</option>
+                <option value="present">Present</option>
+                <option value="late">Late</option>
+                <option value="half-day">Half Day</option>
+                <option value="on-leave">On Leave</option>
+                <option value="not-checked-in">Not Checked In</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Employee</th>
+                  <th>Check-In</th>
+                  <th>Check-Out</th>
+                  <th>Hours</th>
+                  <th>Status</th>
+                  <th style="text-align:right;">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="attendanceTableBody"></tbody>
+            </table>
+          </div>
+
+          <div class="empty-state hidden" id="emptyState">
+            <div class="empty-state__icon">🕒</div>
+            <h3 id="emptyTitle">No attendance records</h3>
+            <p id="emptyMessage">No employees or matching records found for this date.</p>
+          </div>
+
+          <div class="table-footer">
+            <span id="resultsCount">Showing 0 employees</span>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- ============================= MARK / EDIT ATTENDANCE MODAL ============================= -->
+  <div class="modal-overlay hidden" id="attendanceModal" role="dialog" aria-modal="true" aria-labelledby="attModalTitle">
+    <div class="modal">
+      <div class="modal__header">
+        <h3 id="attModalTitle">Mark / Edit Attendance</h3>
+        <button type="button" class="modal__close" id="attModalClose" aria-label="Close">✕</button>
+      </div>
+
+      <form id="attendanceForm" novalidate>
+        <div class="modal__body">
+          <div id="attModalAlert" class="alert alert-danger hidden" role="alert"></div>
+
+          <div class="form-group" id="group-attEmployee">
+            <label class="form-label" for="attEmployee">Employee <span class="required">*</span></label>
+            <select id="attEmployee" class="form-control"></select>
+            <div class="error-message" id="error-attEmployee"></div>
+          </div>
+
+          <div class="form-group" id="group-attDate">
+            <label class="form-label" for="attDate">Date <span class="required">*</span></label>
+            <input type="date" id="attDate" class="form-control" />
+            <div class="error-message" id="error-attDate"></div>
+          </div>
+
+          <div class="form-grid">
+            <div class="form-group" id="group-attCheckIn">
+              <label class="form-label" for="attCheckIn">Check-In Time</label>
+              <input type="time" id="attCheckIn" class="form-control" />
+              <div class="error-message" id="error-attCheckIn"></div>
+            </div>
+
+            <div class="form-group" id="group-attCheckOut">
+              <label class="form-label" for="attCheckOut">Check-Out Time</label>
+              <input type="time" id="attCheckOut" class="form-control" />
+              <div class="error-message" id="error-attCheckOut"></div>
+            </div>
+          </div>
+
+          <div class="form-group mt-2" id="group-attStatus">
+            <label class="form-label" for="attStatus">Status</label>
+            <select id="attStatus" class="form-control">
+              <option value="auto">Auto (Based on Company Policy &amp; Hours)</option>
+              <option value="present">Present</option>
+              <option value="late">Late</option>
+              <option value="half-day">Half Day</option>
+              <option value="absent">Absent</option>
+            </select>
+            <div class="form-hint">Auto uses office start time, grace period, and 5-hour half-day rule.</div>
+            <div class="error-message" id="error-attStatus"></div>
+          </div>
+        </div>
+
+        <div class="modal__footer">
+          <button type="button" class="btn btn-secondary" id="attModalCancel">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Attendance</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script src="js/storage.js"></script>
+  <script src="js/attendance.js"></script>
+  <script>
+    (function () {
+      'use strict';
+
+      const session = Storage.session.get();
+      const company = Storage.company.get();
+
+      if (!company || !session || !session.userId || session.role !== 'admin') {
+        window.location.href = 'index.html';
+        return;
+      }
+
+      const $ = (id) => document.getElementById(id);
+
+      const sidebar = $('sidebar');
+      const sidebarOverlay = $('sidebarOverlay');
+      const menuToggle = $('menuToggle');
+      const logoutLink = $('logoutLink');
+      const toastContainer = $('toastContainer');
+      const datePicker = $('datePicker');
+      const searchInput = $('searchInput');
+      const statusFilter = $('statusFilter');
+      const tableBody = $('attendanceTableBody');
+      const emptyState = $('emptyState');
+      const emptyTitle = $('emptyTitle');
+      const emptyMessage = $('emptyMessage');
+      const resultsCount = $('resultsCount');
+
+      const attendanceModal = $('attendanceModal');
+      const attendanceForm = $('attendanceForm');
+      const attModalTitle = $('attModalTitle');
+      const attModalClose = $('attModalClose');
+      const attModalCancel = $('attModalCancel');
+      const attModalAlert = $('attModalAlert');
+
+      menuToggle.addEventListener('click', () => {
+        sidebar.classList.add('open');
+        sidebarOverlay.classList.add('show');
+      });
+
+      sidebarOverlay.addEventListener('click', () => {
+        sidebar.classList.remove('open');
+        sidebarOverlay.classList.remove('show');
+      });
+
+      logoutLink.addEventListener('click', (e) => {
+        e.preventDefault();
+        Storage.session.clear();
+        window.location.href = 'index.html';
+      });
+
+      function getInitials(name) {
+        return (name || '?')
+          .split(' ')
+          .filter(Boolean)
+          .map((p) => p.charAt(0))
+          .slice(0, 2)
+          .join('')
+          .toUpperCase();
+      }
+
+      function escapeHtml(val) {
+        const div = document.createElement('div');
+        div.textContent = val == null ? '' : String(val);
+        return div.innerHTML;
+      }
+
+      function showToast(message, type = 'info') {
+        const toast = document.createElement('div');
+        toast.className = `toast ${type}`;
+        toast.textContent = message;
+        toastContainer.appendChild(toast);
+        setTimeout(() => toast.remove(), 3500);
+      }
+
+      function renderUserChip() {
+        $('userAvatar').textContent = getInitials(session.name) || 'A';
+        $('userName').textContent = session.name || 'Admin';
+      }
+
+      function getTodayStr() {
+        const now = new Date();
+        return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+      }
+
+      function statusBadge(status) {
+        const map = {
+          present: { cls: 'badge-success', label: 'Present' },
+          late: { cls: 'badge-warning', label: 'Late' },
+          'half-day': { cls: 'badge-info', label: 'Half Day' },
+          'on-leave': { cls: 'badge-info', label: 'On Leave' },
+          absent: { cls: 'badge-danger', label: 'Absent' },
+        };
+        const entry = map[status] || { cls: 'badge-neutral', label: 'Not Checked In' };
+        return `<span class="badge ${entry.cls}">${entry.label}</span>`;
+      }
+
+      function computeHoursDisplay(rec) {
+        if (!rec || !rec.checkIn || !rec.checkOut) return '—';
+        if (typeof AttendanceManager !== 'undefined' && typeof AttendanceManager.calculateHours === 'function') {
+          const hrs = AttendanceManager.calculateHours(rec.checkIn, rec.checkOut);
+          return `${hrs}h`;
+        }
+        return '—';
+      }
+
+      function getRowsForDate(selectedDate) {
+        const employees = Storage.users.getAll().filter((u) => u.role !== 'admin');
+        const attForDate = Storage.attendance.getAll().filter((a) => a.date === selectedDate);
+        const approvedLeaves = Storage.leaves
+          .getAll()
+          .filter((l) => l.status === 'approved' && selectedDate >= l.startDate && selectedDate <= l.endDate);
+
+        const attByUser = new Map(attForDate.map((rec) => [rec.userId, rec]));
+        const onLeaveIds = new Set(approvedLeaves.map((l) => l.userId));
+
+        return employees.map((emp) => {
+          const rec = attByUser.get(emp.id) || null;
+          const isOnLeave = onLeaveIds.has(emp.id);
+          const effectiveStatus = isOnLeave
+            ? 'on-leave'
+            : rec
+              ? rec.status || 'present'
+              : 'not-checked-in';
+
+          return {
+            employee: emp,
+            record: rec,
+            effectiveStatus,
+          };
+        });
+      }
+
+      function renderStats(rows) {
+        const presentCount = rows.filter((r) => r.effectiveStatus === 'present').length;
+        const lateCount = rows.filter((r) => r.effectiveStatus === 'late').length;
+        const halfDayCount = rows.filter((r) => r.effectiveStatus === 'half-day').length;
+        const absentOrLeaveCount = rows.filter(
+          (r) => r.effectiveStatus === 'on-leave' || r.effectiveStatus === 'absent'
+        ).length;
+
+        $('statPresent').textContent = presentCount;
+        $('statLate').textContent = lateCount;
+        $('statHalfDay').textContent = halfDayCount;
+        $('statAbsentOrLeave').textContent = absentOrLeaveCount;
+      }
+
+      function renderTable() {
+        const selectedDate = datePicker.value || getTodayStr();
+        const allRows = getRowsForDate(selectedDate);
+        renderStats(allRows);
+
+        const q = searchInput.value.trim().toLowerCase();
+        const st = statusFilter.value;
+
+        const filtered = allRows
+          .filter((item) => !st || item.effectiveStatus === st)
+          .filter((item) => {
+            if (!q) return true;
+            const hay = [item.employee.name, item.employee.email, item.employee.department]
+              .map((v) => (v || '').toLowerCase())
+              .join(' ');
+            return hay.includes(q);
+          })
+          .sort((a, b) => (a.employee.name || '').localeCompare(b.employee.name || ''));
+
+        tableBody.innerHTML = '';
+
+        if (filtered.length === 0) {
+          emptyState.classList.remove('hidden');
+          if (allRows.length === 0) {
+            emptyTitle.textContent = 'No employees yet';
+            emptyMessage.textContent = 'Add employees from the Employees page to track attendance.';
+          } else {
+            emptyTitle.textContent = 'No matching records';
+            emptyMessage.textContent = 'Try changing the search text, status filter, or selected date.';
+          }
+        } else {
+          emptyState.classList.add('hidden');
+        }
+
+        filtered.forEach(({ employee, record, effectiveStatus }) => {
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td>
+              <span class="mobile-label">Employee</span>
+              <div class="cell-employee">
+                <div class="cell-employee__avatar">${getInitials(employee.name)}</div>
+                <div>
+                  <div class="cell-employee__name">${escapeHtml(employee.name)}</div>
+                  <div class="cell-employee__meta">${escapeHtml(employee.department || 'General')}</div>
+                </div>
+              </div>
+            </td>
+            <td><span class="mobile-label">Check-In</span>${escapeHtml((record && record.checkIn) || '—')}</td>
+            <td><span class="mobile-label">Check-Out</span>${escapeHtml((record && record.checkOut) || '—')}</td>
+            <td class="hours-cell"><span class="mobile-label">Hours</span>${escapeHtml(computeHoursDisplay(record))}</td>
+            <td><span class="mobile-label">Status</span>${statusBadge(effectiveStatus)}</td>
+            <td>
+              <span class="mobile-label">Actions</span>
+              <div class="row-actions">
+                <button class="btn btn-sm btn-secondary" data-edit-emp="${employee.id}">Edit</button>
+              </div>
+            </td>
+          `;
+          tableBody.appendChild(tr);
+        });
+
+        resultsCount.textContent =
+          filtered.length === allRows.length
+            ? `Showing ${allRows.length} employee${allRows.length === 1 ? '' : 's'} for ${selectedDate}`
+            : `Showing ${filtered.length} of ${allRows.length} employees for ${selectedDate}`;
+      }
+
+      function populateEmployeeSelect(selectedUserId) {
+        const employees = Storage.users
+          .getAll()
+          .filter((u) => u.role !== 'admin')
+          .sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+
+        const select = $('attEmployee');
+        select.innerHTML = '';
+
+        employees.forEach((emp) => {
+          const opt = document.createElement('option');
+          opt.value = emp.id;
+          opt.textContent = `${emp.name} (${emp.department || 'General'})`;
+          select.appendChild(opt);
+        });
+
+        if (selectedUserId) {
+          select.value = selectedUserId;
+        }
+      }
+
+      function openAttendanceModal(presetUserId) {
+        const employees = Storage.users.getAll().filter((u) => u.role !== 'admin');
+        if (employees.length === 0) {
+          showToast('Please add an employee first.', 'warning');
+          return;
+        }
+
+        attModalAlert.textContent = '';
+        attModalAlert.classList.add('hidden');
+
+        const targetDate = datePicker.value || getTodayStr();
+        const targetUserId = presetUserId || employees[0].id;
+        populateEmployeeSelect(targetUserId);
+
+        $('attDate').value = targetDate;
+
+        const existing = Storage.attendance
+          .getAll()
+          .find((a) => a.userId === targetUserId && a.date === targetDate);
+
+        attModalTitle.textContent = existing ? 'Edit Attendance' : 'Mark Attendance';
+        $('attCheckIn').value = (existing && existing.checkIn) || company.startTime || '09:00';
+        $('attCheckOut').value = (existing && existing.checkOut) || '';
+        $('attStatus').value = 'auto';
+
+        attendanceModal.classList.remove('hidden');
+      }
+
+      function closeAttendanceModal() {
+        attendanceModal.classList.add('hidden');
+      }
+
+      $('markAttendanceBtn').addEventListener('click', () => openAttendanceModal(null));
+      attModalClose.addEventListener('click', closeAttendanceModal);
+      attModalCancel.addEventListener('click', closeAttendanceModal);
+      attendanceModal.addEventListener('click', (e) => {
+        if (e.target === attendanceModal) closeAttendanceModal();
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !attendanceModal.classList.contains('hidden')) {
+          closeAttendanceModal();
+        }
+      });
+
+      $('attEmployee').addEventListener('change', () => {
+        const empId = $('attEmployee').value;
+        const dt = $('attDate').value;
+        const existing = Storage.attendance
+          .getAll()
+          .find((a) => a.userId === empId && a.date === dt);
+        $('attCheckIn').value = (existing && existing.checkIn) || company.startTime || '09:00';
+        $('attCheckOut').value = (existing && existing.checkOut) || '';
+      });
+
+      attendanceForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+
+        const userId = $('attEmployee').value;
+        const date = $('attDate').value;
+        const checkIn = $('attCheckIn').value.trim();
+        const checkOut = $('attCheckOut').value.trim();
+        const chosenStatus = $('attStatus').value;
+
+        if (!userId || !date) {
+          attModalAlert.textContent = 'Employee and date are required.';
+          attModalAlert.classList.remove('hidden');
+          return;
+        }
+
+        let finalStatus = chosenStatus;
+        if (chosenStatus === 'auto') {
+          if (!checkIn) {
+            finalStatus = 'absent';
+          } else {
+            let status = 'present';
+            if (typeof AttendanceManager !== 'undefined') {
+              status = AttendanceManager.evaluateCheckInStatus(
+                checkIn,
+                company.startTime || '09:00',
+                company.graceMinutes || 0
+              );
+              if (checkOut) {
+                status = AttendanceManager.evaluateFinalStatus({ checkIn, checkOut, status });
+              }
+            }
+            finalStatus = status;
+          }
+        }
+
+        const existing = Storage.attendance
+          .getAll()
+          .find((a) => a.userId === userId && a.date === date);
+
+        if (existing) {
+          Storage.attendance.update(existing.id, {
+            checkIn: checkIn || null,
+            checkOut: checkOut || null,
+            status: finalStatus,
+            updatedAt: new Date().toISOString(),
+          });
+          showToast('Attendance updated.', 'success');
+        } else {
+          Storage.attendance.add({
+            id: Storage.generateId('att'),
+            userId,
+            date,
+            checkIn: checkIn || null,
+            checkOut: checkOut || null,
+            status: finalStatus,
+            createdAt: new Date().toISOString(),
+          });
+          showToast('Attendance saved.', 'success');
+        }
+
+        datePicker.value = date;
+        closeAttendanceModal();
+        renderTable();
+      });
+
+      tableBody.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-edit-emp]');
+        if (!btn) return;
+        openAttendanceModal(btn.getAttribute('data-edit-emp'));
+      });
+
+      datePicker.value = getTodayStr();
+      datePicker.addEventListener('change', renderTable);
+      searchInput.addEventListener('input', renderTable);
+      statusFilter.addEventListener('change', renderTable);
+
+      renderUserChip();
+      renderTable();
+    })();
+  </script>
+</body>
+</html>

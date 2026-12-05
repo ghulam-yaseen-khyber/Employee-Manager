@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>HCM Lite — Employees</title>
+<link rel="stylesheet" href="css/style.css" />
+<style>
+  .modal-overlay.hidden {
+    display: none;
+  }
+
+  .password-field-wrapper {
+    position: relative;
+  }
+
+  .password-toggle {
+    position: absolute;
+    right: 0.6rem;
+    top: 50%;
+    transform: translateY(-50%);
+    background: transparent;
+    border: none;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--color-primary);
+    padding: 0.25rem 0.4rem;
+  }
+
+  .salary-cell {
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+  }
+
+  .results-count {
+    font-size: 0.82rem;
+    color: var(--color-text-muted);
+  }
+</style>
+</head>
+<body>
+  <div class="app-shell">
+
+    <!-- ============================= SIDEBAR ============================= -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar__brand">
+        <div class="logo-mark">HC</div>
+        <span>HCM Lite</span>
+      </div>
+      <nav class="sidebar__nav">
+        <div class="sidebar__section-title">Main</div>
+        <a href="admin.html" class="sidebar__link">
+          <span class="icon">📊</span> Dashboard
+        </a>
+        <a href="employees.html" class="sidebar__link active">
+          <span class="icon">👥</span> Employees
+        </a>
+        <a href="attendance.html" class="sidebar__link">
+          <span class="icon">🕒</span> Attendance
+        </a>
+        <a href="leaves.html" class="sidebar__link">
+          <span class="icon">📅</span> Leave Requests
+        </a>
+
+        <div class="sidebar__section-title">Administration</div>
+        <a href="settings.html" class="sidebar__link">
+          <span class="icon">⚙️</span> Settings
+        </a>
+        <a href="#" class="sidebar__link" id="logoutLink">
+          <span class="icon">🚪</span> Logout
+        </a>
+      </nav>
+      <div class="sidebar__footer">HCM Lite v1.0 — Local Edition</div>
+    </aside>
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+    <!-- ============================= MAIN ============================= -->
+    <div class="main-wrapper">
+      <header class="topbar">
+        <div class="topbar__left">
+          <button class="menu-toggle" id="menuToggle" aria-label="Toggle menu">☰</button>
+          <span class="topbar__title">Employees</span>
+        </div>
+        <div class="topbar__right">
+          <div class="user-chip" id="userChip">
+            <div class="user-chip__avatar" id="userAvatar">A</div>
+            <div>
+              <div class="user-chip__name" id="userName">Admin</div>
+              <div class="user-chip__role">Administrator</div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main class="content">
+        <div class="page-header">
+          <div class="page-header__text">
+            <h1>Employees</h1>
+            <p>Manage your team members, their roles, and account access.</p>
+          </div>
+          <div class="page-header__actions">
+            <button class="btn btn-primary" id="addEmployeeBtn">+ Add New Employee</button>
+          </div>
+        </div>
+
+        <!-- Summary cards -->
+        <div class="card-grid">
+          <div class="stat-card">
+            <div class="stat-card__info">
+              <div class="stat-card__label">Total Employees</div>
+              <div class="stat-card__value" id="statTotal">0</div>
+            </div>
+            <div class="stat-card__icon info">👥</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-card__info">
+              <div class="stat-card__label">Departments</div>
+              <div class="stat-card__value" id="statDepartments">0</div>
+            </div>
+            <div class="stat-card__icon">🏢</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-card__info">
+              <div class="stat-card__label">Monthly Payroll</div>
+              <div class="stat-card__value" id="statPayroll">0</div>
+            </div>
+            <div class="stat-card__icon success">💰</div>
+          </div>
+        </div>
+
+        <!-- Employees table -->
+        <div class="table-wrapper">
+          <div class="table-toolbar">
+            <div class="table-toolbar__search">
+              <input type="search" id="searchInput" class="form-control" placeholder="Search by name, email, or position…" />
+            </div>
+            <div class="table-toolbar__filters">
+              <select id="departmentFilter" class="form-control">
+                <option value="">All Departments</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Employee</th>
+                  <th>Department</th>
+                  <th>Position</th>
+                  <th>Join Date</th>
+                  <th>Salary</th>
+                  <th style="text-align:right;">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="employeesTableBody"></tbody>
+            </table>
+          </div>
+
+          <div class="empty-state hidden" id="emptyState">
+            <div class="empty-state__icon">👤</div>
+            <h3 id="emptyTitle">No employees yet</h3>
+            <p id="emptyMessage">Click "Add New Employee" to create your first team member.</p>
+          </div>
+
+          <div class="table-footer">
+            <span class="results-count" id="resultsCount">Showing 0 employees</span>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- ============================= ADD / EDIT MODAL ============================= -->
+  <div class="modal-overlay hidden" id="employeeModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal">
+      <div class="modal__header">
+        <h3 id="modalTitle">Add New Employee</h3>
+        <button type="button" class="modal__close" id="modalCloseBtn" aria-label="Close">✕</button>
+      </div>
+
+      <form id="employeeForm" novalidate>
+        <input type="hidden" id="employeeId" />
+
+        <div class="modal__body">
+          <div id="modalAlert" class="alert alert-danger hidden" role="alert"></div>
+
+          <div class="form-grid">
+            <div class="form-group full-width" id="group-name">
+              <label class="form-label" for="name">Full Name <span class="required">*</span></label>
+              <input type="text" id="name" class="form-control" placeholder="e.g. Priya Sharma" autocomplete="off" />
+              <div class="error-message" id="error-name"></div>
+            </div>
+
+            <div class="form-group full-width" id="group-email">
+              <label class="form-label" for="email">Email Address <span class="required">*</span></label>
+              <input type="email" id="email" class="form-control" placeholder="employee@company.com" autocomplete="off" />
+              <div class="form-hint">Used as the login username.</div>
+              <div class="error-message" id="error-email"></div>
+            </div>
+
+            <div class="form-group full-width" id="group-password">
+              <label class="form-label" for="password">
+                Password <span class="required" id="passwordRequiredMark">*</span>
+              </label>
+              <div class="password-field-wrapper">
+                <input type="password" id="password" class="form-control" placeholder="At least 6 characters" autocomplete="new-password" />
+                <button type="button" class="password-toggle" id="passwordToggle">SHOW</button>
+              </div>
+              <div class="form-hint" id="passwordHint">Employee will use this to sign in.</div>
+              <div class="error-message" id="error-password"></div>
+            </div>
+
+            <div class="form-group" id="group-department">
+              <label class="form-label" for="department">Department <span class="required">*</span></label>
+              <input type="text" id="department" class="form-control" list="departmentSuggestions" placeholder="e.g. Engineering" autocomplete="off" />
+              <datalist id="departmentSuggestions"></datalist>
+              <div class="error-message" id="error-department"></div>
+            </div>
+
+            <div class="form-group" id="group-position">
+              <label class="form-label" for="position">Position <span class="required">*</span></label>
+              <input type="text" id="position" class="form-control" placeholder="e.g. Software Engineer" autocomplete="off" />
+              <div class="error-message" id="error-position"></div>
+            </div>
+
+            <div class="form-group" id="group-salary">
+              <label class="form-label" for="salary">Monthly Salary <span class="required">*</span></label>
+              <input type="number" id="salary" class="form-control" min="0" step="0.01" placeholder="e.g. 50000" />
+              <div class="error-message" id="error-salary"></div>
+            </div>
+
+            <div class="form-group" id="group-joinDate">
+              <label class="form-label" for="joinDate">Join Date <span class="required">*</span></label>
+              <input type="date" id="joinDate" class="form-control" />
+              <div class="error-message" id="error-joinDate"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal__footer">
+          <button type="button" class="btn btn-secondary" id="modalCancelBtn">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="modalSubmitBtn">Save Employee</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ============================= DELETE CONFIRM MODAL ============================= -->
+  <div class="modal-overlay hidden" id="deleteModal" role="dialog" aria-modal="true">
+    <div class="modal" style="max-width: 420px;">
+      <div class="modal__header">
+        <h3>Delete Employee</h3>
+        <button type="button" class="modal__close" id="deleteCloseBtn" aria-label="Close">✕</button>
+      </div>
+      <div class="modal__body">
+        <p>
+          Are you sure you want to delete <strong id="deleteEmployeeName">this employee</strong>?
+          Their attendance and leave records will also be removed. This action cannot be undone.
+        </p>
+      </div>
+      <div class="modal__footer">
+        <button type="button" class="btn btn-secondary" id="deleteCancelBtn">Cancel</button>
+        <button type="button" class="btn btn-danger" id="deleteConfirmBtn">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script src="js/storage.js"></script>
+  <script src="js/employees.js"></script>
+</body>
+</html>

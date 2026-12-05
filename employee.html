@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>HCM Lite — My Dashboard</title>
+<link rel="stylesheet" href="css/style.css" />
+<style>
+  .modal-overlay.hidden { display: none; }
+
+  .clock-card {
+    background: linear-gradient(135deg, var(--color-primary), var(--color-secondary));
+    color: #fff;
+    border-radius: var(--radius-lg);
+    padding: 1.5rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.25rem;
+    box-shadow: var(--shadow-md);
+    margin-bottom: 1.5rem;
+  }
+
+  .clock-card__time {
+    font-size: 2.4rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .clock-card__date {
+    opacity: 0.85;
+    font-size: 0.9rem;
+    margin-top: 0.25rem;
+  }
+
+  .clock-card__policy {
+    font-size: 0.8rem;
+    opacity: 0.85;
+    margin-top: 0.6rem;
+  }
+
+  .clock-card__actions {
+    display: flex;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+  }
+
+  .clock-card .btn-light {
+    background: #fff;
+    color: var(--color-primary);
+    border-color: #fff;
+  }
+
+  .clock-card .btn-light:hover { background: #eef2ff; }
+
+  .clock-card .btn-outline-light {
+    background: transparent;
+    color: #fff;
+    border-color: rgba(255,255,255,0.6);
+  }
+
+  .clock-card .btn-outline-light:hover { background: rgba(255,255,255,0.12); }
+
+  .today-status {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.25rem;
+    font-size: 0.85rem;
+  }
+
+  .today-status div span:first-child {
+    display: block;
+    opacity: 0.75;
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .today-status div span:last-child {
+    font-weight: 600;
+    font-size: 1rem;
+  }
+
+  .balance-bar {
+    height: 8px;
+    background: var(--color-bg);
+    border-radius: var(--radius-full);
+    overflow: hidden;
+    margin-top: 0.6rem;
+  }
+
+  .balance-bar__fill {
+    height: 100%;
+    background: var(--color-primary);
+    border-radius: var(--radius-full);
+    transition: width var(--transition-base);
+  }
+
+  .leave-reason-cell {
+    max-width: 240px;
+    white-space: normal;
+    font-size: 0.82rem;
+    color: var(--color-text-muted);
+  }
+
+  .month-nav {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .month-nav input[type="month"] {
+    width: auto;
+    padding: 0.4rem 0.6rem;
+    font-size: 0.85rem;
+  }
+</style>
+</head>
+<body>
+  <div class="app-shell">
+
+    <!-- ============================= SIDEBAR ============================= -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar__brand">
+        <div class="logo-mark">HC</div>
+        <span>HCM Lite</span>
+      </div>
+      <nav class="sidebar__nav">
+        <div class="sidebar__section-title">My Workspace</div>
+        <a href="#overview" class="sidebar__link active" data-nav="overview">
+          <span class="icon">🏠</span> Overview
+        </a>
+        <a href="#attendance" class="sidebar__link" data-nav="attendance">
+          <span class="icon">🕒</span> My Attendance
+        </a>
+        <a href="#leaves" class="sidebar__link" data-nav="leaves">
+          <span class="icon">📅</span> My Leaves
+        </a>
+
+        <div class="sidebar__section-title">Account</div>
+        <a href="#" class="sidebar__link" id="logoutLink">
+          <span class="icon">🚪</span> Logout
+        </a>
+      </nav>
+      <div class="sidebar__footer" id="sidebarCompany">HCM Lite v1.0</div>
+    </aside>
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+    <!-- ============================= MAIN ============================= -->
+    <div class="main-wrapper">
+      <header class="topbar">
+        <div class="topbar__left">
+          <button class="menu-toggle" id="menuToggle" aria-label="Toggle menu">☰</button>
+          <span class="topbar__title">My Dashboard</span>
+        </div>
+        <div class="topbar__right">
+          <div class="user-chip">
+            <div class="user-chip__avatar" id="userAvatar">E</div>
+            <div>
+              <div class="user-chip__name" id="userName">Employee</div>
+              <div class="user-chip__role" id="userRole">Employee</div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main class="content">
+        <div class="page-header" id="overview">
+          <div class="page-header__text">
+            <h1 id="greetingText">Hello 👋</h1>
+            <p id="positionText"></p>
+          </div>
+        </div>
+
+        <div id="pageAlert" class="alert hidden" role="alert"></div>
+
+        <!-- Clock / Check-in card -->
+        <section class="clock-card">
+          <div>
+            <div class="clock-card__time" id="liveClock">--:--:--</div>
+            <div class="clock-card__date" id="liveDate"></div>
+            <div class="clock-card__policy" id="policyText"></div>
+          </div>
+
+          <div class="today-status">
+            <div><span>Check-In</span><span id="todayCheckIn">—</span></div>
+            <div><span>Check-Out</span><span id="todayCheckOut">—</span></div>
+            <div><span>Hours</span><span id="todayHours">—</span></div>
+            <div><span>Status</span><span id="todayStatus">Not checked in</span></div>
+          </div>
+
+          <div class="clock-card__actions">
+            <button class="btn btn-light" id="checkInBtn">▶ Check In</button>
+            <button class="btn btn-outline-light" id="checkOutBtn">■ Check Out</button>
+          </div>
+        </section>
+
+        <!-- Stats -->
+        <div class="card-grid">
+          <div class="stat-card">
+            <div class="stat-card__info">
+              <div class="stat-card__label">Present (this month)</div>
+              <div class="stat-card__value" id="statPresent">0</div>
+            </div>
+            <div class="stat-card__icon success">✅</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-card__info">
+              <div class="stat-card__label">Late (this month)</div>
+              <div class="stat-card__value" id="statLate">0</div>
+            </div>
+            <div class="stat-card__icon warning">⏰</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-card__info">
+              <div class="stat-card__label">Half Days (this month)</div>
+              <div class="stat-card__value" id="statHalf">0</div>
+            </div>
+            <div class="stat-card__icon info">🌓</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-card__info">
+              <div class="stat-card__label">Leave Balance</div>
+              <div class="stat-card__value" id="statBalance">0</div>
+              <div class="balance-bar"><div class="balance-bar__fill" id="balanceFill" style="width:0%"></div></div>
+              <div class="stat-card__trend text-muted" id="balanceDetail"></div>
+            </div>
+            <div class="stat-card__icon">🌴</div>
+          </div>
+        </div>
+
+        <!-- Attendance history -->
+        <section class="card mb-2" id="attendance" style="margin-bottom:1.5rem;">
+          <div class="card__header">
+            <h3>My Attendance</h3>
+            <div class="month-nav">
+              <input type="month" id="monthPicker" class="form-control" />
+            </div>
+          </div>
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Check-In</th>
+                  <th>Check-Out</th>
+                  <th>Hours</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="attendanceBody"></tbody>
+            </table>
+          </div>
+          <div class="empty-state hidden" id="attendanceEmpty">
+            <div class="empty-state__icon">🗓️</div>
+            <p>No attendance records for this month.</p>
+          </div>
+        </section>
+
+        <!-- Leaves -->
+        <section class="card" id="leaves">
+          <div class="card__header">
+            <h3>My Leave Requests</h3>
+            <button class="btn btn-primary btn-sm" id="applyLeaveBtn">+ Apply for Leave</button>
+          </div>
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Type</th>
+                  <th>Dates</th>
+                  <th>Days</th>
+                  <th>Reason</th>
+                  <th>Status</th>
+                  <th>Admin Comment</th>
+                </tr>
+              </thead>
+              <tbody id="leavesBody"></tbody>
+            </table>
+          </div>
+          <div class="empty-state hidden" id="leavesEmpty">
+            <div class="empty-state__icon">📭</div>
+            <p>You haven't applied for any leave yet.</p>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- ============================= APPLY LEAVE MODAL ============================= -->
+  <div class="modal-overlay hidden" id="leaveModal" role="dialog" aria-modal="true">
+    <div class="modal">
+      <div class="modal__header">
+        <h3>Apply for Leave</h3>
+        <button type="button" class="modal__close" id="leaveModalClose" aria-label="Close">✕</button>
+      </div>
+      <form id="leaveForm" novalidate>
+        <div class="modal__body">
+          <div id="leaveAlert" class="alert alert-danger hidden" role="alert"></div>
+
+          <div class="form-group" id="group-leaveType">
+            <label class="form-label" for="leaveType">Leave Type <span class="required">*</span></label>
+            <select id="leaveType" class="form-control">
+              <option value="annual">Annual Leave</option>
+              <option value="sick">Sick Leave</option>
+              <option value="unpaid">Unpaid Leave (not deducted from balance)</option>
+              <option value="other">Other</option>
+            </select>
+            <div class="error-message" id="error-leaveType"></div>
+          </div>
+
+          <div class="form-grid">
+            <div class="form-group" id="group-startDate">
+              <label class="form-label" for="startDate">Start Date <span class="required">*</span></label>
+              <input type="date" id="startDate" class="form-control" />
+              <div class="error-message" id="error-startDate"></div>
+            </div>
+            <div class="form-group" id="group-endDate">
+              <label class="form-label" for="endDate">End Date <span class="required">*</span></label>
+              <input type="date" id="endDate" class="form-control" />
+              <div class="error-message" id="error-endDate"></div>
+            </div>
+          </div>
+
+          <div class="form-hint mb-2" id="daysPreview">Total: 0 day(s)</div>
+
+          <div class="form-group" id="group-reason">
+            <label class="form-label" for="reason">Reason <span class="required">*</span></label>
+            <textarea id="reason" class="form-control" placeholder="Briefly describe the reason for your leave"></textarea>
+            <div class="error-message" id="error-reason"></div>
+          </div>
+        </div>
+        <div class="modal__footer">
+          <button type="button" class="btn btn-secondary" id="leaveModalCancel">Cancel</button>
+          <button type="submit" class="btn btn-primary">Submit Request</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script src="js/storage.js"></script>
+  <script>
+    (function () {
+      'use strict';
+
+      /** =============================================================
+       * 1. Auth guard — only logged-in Employees
+       * =========================================================== */
+      const session = Storage.session.get();
+      const company = Storage.company.get();
+
+      if (!company || !session || !session.userId) {
+        window.location.href = 'index.html';
+        return;
+      }
+      if (session.role === 'admin') {
+        window.location.href = 'admin.html';
+        return;
+      }
+
+      let user = Storage.users.getById(session.userId);
+      if (!user) {
+        Storage.session.clear();
+        window.location.href = 'index.html';
+        return;
+      }
+
+      /** =============================================================
+       * 2. Business rule constants
+       * =========================================================== */
+      const HALF_DAY_THRESHOLD_HOURS = 5;
+      const START_TIME = company.startTime || '09:00';
+      const GRACE_MINUTES = Number(company.graceMinutes) || 0;
+      const LEAVE_QUOTA = user.leaveQuota != null ? Number(user.leaveQuota) : Number(company.leaveQuota) || 0;
+      const BALANCE_DEDUCTING_TYPES = ['annual', 'sick', 'other'];
+
+      /** =============================================================
+       * 3. DOM references
+       * =========================================================== */
+      const $ = (id) => document.getElementById(id);
+      const toastContainer = $('toastContainer');
+      const pageAlert = $('pageAlert');
+
+      /** =============================================================
+       * 4. Shell: sidebar, logout, user chip
+       * =========================================================== */
+      $('menuToggle').addEventListener('click', () => {
+        $('sidebar').classList.add('open');
+        $('sidebarOverlay').classList.add('show');
+      });
+      $('sidebarOverlay').addEventListener('click', closeSidebar);
+      function closeSidebar() {
+        $('sidebar').classList.remove('open');
+        $('sidebarOverlay').classList.remove('show');
+      }
+      document.querySelectorAll('[data-nav]').forEach((link) => {
+        link.addEventListener('click', () => {
+          document.querySelectorAll('[data-nav]').forEach((l) => l.classList.remove('active'));
+          link.classList.add('active');
+          closeSidebar();
+        });
+      });
+
+      $('logoutLink').addEventListener('click', (e) => {
+        e.preventDefault();
+        Storage.session.clear();
+        window.location.href = 'index.html';
+      });
+
+      function renderHeader() {
+        $('userAvatar').textContent = initials(user.name);
+        $('userName').textContent = user.name;
+        $('userRole').textContent = user.position || 'Employee';
+        $('greetingText').textContent = `Hello, ${user.name.split(' ')[0]} 👋`;
+        $('positionText').textContent = [user.position, user.department].filter(Boolean).join(' · ');
+        $('sidebarCompany').textContent = company.name || 'HCM Lite';
+        $('policyText').textContent = `Office starts at ${formatTime12(START_TIME)} · ${GRACE_MINUTES} min grace · Half-day if under ${HALF_DAY_THRESHOLD_HOURS}h`;
+      }
+
+      /** =============================================================
+       * 5. Utilities
+       * =========================================================== */
+      function initials(name) {
+        return (name || '?').split(' ').filter(Boolean).map((p) => p[0]).slice(0, 2).join('').toUpperCase();
+      }
+      function escapeHtml(v) {
+        const d = document.createElement('div');
+        d.textContent = v == null ? '' : String(v);
+        return d.innerHTML;
+      }
+      function todayStr() {
+        return toDateStr(new Date());
+      }
+      function toDateStr(date) {
+        const y = date.getFullYear();
+        const m = String(date.getMonth() + 1).padStart(2, '0');
+        const d = String(date.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+      }
+      function nowTimeStr() {
+        const n = new Date();
+        return `${String(n.getHours()).padStart(2, '0')}:${String(n.getMinutes()).padStart(2, '0')}`;
+      }
+      function timeToMinutes(hhmm) {
+        if (!hhmm) return null;
+        const [h, m] = hhmm.split(':').map(Number);
+        return h * 60 + m;
+      }
+      function formatTime12(hhmm) {
+        if (!hhmm) return '—';
+        const [h, m] = hhmm.split(':').map(Number);
+        const suffix = h >= 12 ? 'PM' : 'AM';
+        const hour = h % 12 === 0 ? 12 : h % 12;
+        return `${hour}:${String(m).padStart(2, '0')} ${suffix}`;
+      }
+      function formatDate(dateStr, opts) {
+        if (!dateStr) return '—';
+        const d = new Date(dateStr + 'T00:00:00');
+        return d.toLocaleDateString(undefined, opts || { weekday: 'short', month: 'short', day: 'numeric' });
+      }
+      function hoursBetween(checkIn, checkOut) {
+        const a = timeToMinutes(checkIn);
+        const b = timeToMinutes(checkOut);
+        if (a == null || b == null) return null;
+        return Math.max(0, (b - a) / 60);
+      }
+      function formatHours(h) {
+        if (h == null) return '—';
+        const whole = Math.floor(h);
+        const mins = Math.round((h - whole) * 60);
+        return `${whole}h ${String(mins).padStart(2, '0')}m`;
+      }
+      function daysInclusive(start, end) {
+        if (!start || !end) return 0;
+        const a = new Date(start + 'T00:00:00');
+        const b = new Date(end + 'T00:00:00');
+        const diff = Math.round((b - a) / 86400000) + 1;
+        return diff > 0 ? diff : 0;
+      }
+      function showToast(message, type = 'info') {
+        const t = document.createElement('div');
+        t.className = `toast ${type}`;
+        t.textContent = message;
+        toastContainer.appendChild(t);
+        setTimeout(() => t.remove(), 3500);
+      }
+      function showPageAlert(message, type = 'info') {
+        pageAlert.className = `alert alert-${type}`;
+        pageAlert.textContent = message;
+        setTimeout(() => pageAlert.classList.add('hidden'), 4500);
+      }
+
+      function statusBadge(status) {
+        const map = {
+          present: ['badge-success', 'Present'],
+          late: ['badge-warning', 'Late'],
+          'half-day': ['badge-info', 'Half Day'],
+          absent: ['badge-danger', 'Absent'],
+          'on-leave': ['badge-info', 'On Leave'],
+          weekend: ['badge-neutral', 'Weekend'],
+          pending: ['badge-warning', 'Pending'],
+          approved: ['badge-success', 'Approved'],
+          rejected: ['badge-danger', 'Rejected'],
+        };
+        const [cls, label] = map[status] || ['badge-neutral', 'Not Checked In'];
+        return `<span class="badge ${cls}">${label}</span>`;
+      }
+
+      /** =============================================================
+       * 6. Data helpers
+       * =========================================================== */
+      function myAttendance() {
+        return Storage.attendance.find((r) => r.userId === user.id);
+      }
+      function myLeaves() {
+        return Storage.leaves.find((l) => l.userId === user.id);
+      }
+      function todayRecord() {
+        return myAttendance().find((r) => r.date === todayStr()) || null;
+      }
+      function isOnApprovedLeave(dateStr) {
+        return myLeaves().some((l) => l.status === 'approved' && dateStr >= l.startDate && dateStr <= l.endDate);
+      }
+      function leaveUsedDays() {
+        return myLeaves()
+          .filter((l) => l.status === 'approved' && BALANCE_DEDUCTING_TYPES.includes(l.leaveType))
+          .reduce((sum, l) => sum + (Number(l.totalDays) || daysInclusive(l.startDate, l.endDate)), 0);
+      }
+      function leavePendingDays() {
+        return myLeaves()
+          .filter((l) => l.status === 'pending' && BALANCE_DEDUCTING_TYPES.includes(l.leaveType))
+          .reduce((sum, l) => sum + (Number(l.totalDays) || 0), 0);
+      }
+      function leaveBalance() {
+        return Math.max(0, LEAVE_QUOTA - leaveUsedDays());
+      }
+
+      /** =============================================================
+       * 7. Live clock
+       * =========================================================== */
+      function tickClock() {
+        const now = new Date();
+        $('liveClock').textContent = now.toLocaleTimeString(undefined, { hour12: true });
+        $('liveDate').textContent = now.toLocaleDateString(undefined, {
+          weekday: 'long', year: 'numeric', month: 'long', day: 'numeric',
+        });
+      }
+      tickClock();
+      setInterval(tickClock, 1000);
+
+      /** =============================================================
+       * 8. Check-In / Check-Out with business rules
+       * =========================================================== */
+      function determineCheckInStatus(checkInTime) {
+        const cutoff = timeToMinutes(START_TIME) + GRACE_MINUTES;
+        return timeToMinutes(checkInTime) > cutoff ? 'late' : 'present';
+      }
+
+      function determineFinalStatus(record) {
+        const hours = hoursBetween(record.checkIn, record.checkOut);
+        if (hours == null) return record.status;
+        if (hours < HALF_DAY_THRESHOLD_HOURS) return 'half-day';
+        return record.status === 'late' ? 'late' : 'present';
+      }
+
+      $('checkInBtn').addEventListener('click', () => {
+        const today = todayStr();
+
+        if (isOnApprovedLeave(today)) {
+          showPageAlert('You are on approved leave today. Check-in is not required.', 'info');
+          return;
+        }
+        if (todayRecord()) {
+          showPageAlert('You have already checked in today. Only one check-in per day is allowed.', 'warning');
+          return;
+        }
+
+        const checkIn = nowTimeStr();
+        const status = determineCheckInStatus(checkIn);
+
+        Storage.attendance.add({
+          id: Storage.generateId('att'),
+          userId: user.id,
+          date: today,
+          checkIn,
+          checkOut: null,
+          hours: null,
+          status,
+          createdAt: new Date().toISOString(),
+        });
+
+        if (status === 'late') {
+          const cutoffMin = timeToMinutes(START_TIME) + GRACE_MINUTES;
+          const lateBy = timeToMinutes(checkIn) - cutoffMin;
+          showPageAlert(`Checked in at ${formatTime12(checkIn)} — marked LATE (${lateBy} min past grace period).`, 'warning');
+        } else {
+          showPageAlert(`Checked in at ${formatTime12(checkIn)}. Have a productive day!`, 'success');
+        }
+        refreshAll();
+      });
+
+      $('checkOutBtn').addEventListener('click', () => {
+        const record = todayRecord();
+
+        if (!record) {
+          showPageAlert('You need to check in before checking out.', 'warning');
+          return;
+        }
+        if (record.checkOut) {
+          showPageAlert('You have already checked out today.', 'warning');
+          return;
+        }
+
+        const checkOut = nowTimeStr();
+        const hours = hoursBetween(record.checkIn, checkOut);
+        const finalStatus = determineFinalStatus({ ...record, checkOut });
+
+        Storage.attendance.update(record.id, {
+          checkOut,
+          hours: Number(hours.toFixed(2)),
+          status: finalStatus,
+          updatedAt: new Date().toISOString(),
+        });
+
+        if (finalStatus === 'half-day') {
+          showPageAlert(`Checked out at ${formatTime12(checkOut)} — only ${formatHours(hours)} worked, marked as HALF DAY.`, 'warning');
+        } else {
+          showPageAlert(`Checked out at ${formatTime12(checkOut)}. Total: ${formatHours(hours)}.`, 'success');
+        }
+        refreshAll();
+      });
+
+      function renderTodayPanel() {
+        const record = todayRecord();
+        const onLeave = isOnApprovedLeave(todayStr());
+        const checkInBtn = $('checkInBtn');
+        const checkOutBtn = $('checkOutBtn');
+
+        $('todayCheckIn').textContent = record ? formatTime12(record.checkIn) : '—';
+        $('todayCheckOut').textContent = record && record.checkOut ? formatTime12(record.checkOut) : '—';
+
+        let hours = null;
+        if (record) {
+          hours = record.checkOut ? hoursBetween(record.checkIn, record.checkOut) : hoursBetween(record.checkIn, nowTimeStr());
+        }
+        $('todayHours').textContent = record ? formatHours(hours) + (record.checkOut ? '' : ' (running)') : '—';
+
+        let label = 'Not checked in';
+        if (onLeave) label = 'On Leave';
+        else if (record) {
+          label = { present: 'Present', late: 'Late', 'half-day': 'Half Day' }[record.status] || record.status;
+          if (!record.checkOut) label += ' · Working';
+        }
+        $('todayStatus').textContent = label;
+
+        checkInBtn.disabled = Boolean(record) || onLeave;
+        checkOutBtn.disabled = !record || Boolean(record.checkOut);
+      }
+
+      /** =============================================================
+       * 9. Attendance history (per month, with computed absents)
+       * =========================================================== */
+      const monthPicker = $('monthPicker');
+      monthPicker.value = todayStr().slice(0, 7);
+      monthPicker.addEventListener('change', renderAttendanceTable);
+
+      function buildMonthRows(yearMonth) {
+        const [y, m] = yearMonth.split('-').map(Number);
+        const records = new Map(myAttendance().map((r) => [r.date, r]));
+        const today = todayStr();
+        const joinDate = user.joinDate || '0000-00-00';
+        const daysInMonth = new Date(y, m, 0).getDate();
+        const rows = [];
+
+        for (let d = 1; d <= daysInMonth; d++) {
+          const dateStr = toDateStr(new Date(y, m - 1, d));
+          if (dateStr > today || dateStr < joinDate) continue;
+
+          const record = records.get(dateStr);
+          const dow = new Date(y, m - 1, d).getDay();
+          let status;
+
+          if (record) {
+            status = record.status;
+          } else if (isOnApprovedLeave(dateStr)) {
+            status = 'on-leave';
+          } else if (dow === 0 || dow === 6) {
+            status = 'weekend';
+          } else if (dateStr === today) {
+            status = null; // not yet checked in today
+          } else {
+            status = 'absent'; // past working day with no check-in
+          }
+
+          rows.push({ date: dateStr, record, status });
+        }
+        return rows.reverse(); // latest first
+      }
+
+      function renderAttendanceTable() {
+        const rows = buildMonthRows(monthPicker.value || todayStr().slice(0, 7));
+        const tbody = $('attendanceBody');
+        tbody.innerHTML = '';
+        $('attendanceEmpty').classList.toggle('hidden', rows.length > 0);
+
+        rows.forEach(({ date, record, status }) => {
+          const hours = record ? (record.checkOut ? hoursBetween(record.checkIn, record.checkOut) : null) : null;
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td><span class="mobile-label">Date</span>${formatDate(date)}</td>
+            <td><span class="mobile-label">Check-In</span>${record ? formatTime12(record.checkIn) : '—'}</td>
+            <td><span class="mobile-label">Check-Out</span>${record && record.checkOut ? formatTime12(record.checkOut) : '—'}</td>
+            <td><span class="mobile-label">Hours</span>${formatHours(hours)}</td>
+            <td><span class="mobile-label">Status</span>${statusBadge(status)}</td>
+          `;
+          tbody.appendChild(tr);
+        });
+      }
+
+      function renderStats() {
+        const ym = todayStr().slice(0, 7);
+        const thisMonth = myAttendance().filter((r) => r.date.startsWith(ym));
+        $('statPresent').textContent = thisMonth.filter((r) => r.status === 'present').length;
+        $('statLate').textContent = thisMonth.filter((r) => r.status === 'late').length;
+        $('statHalf').textContent = thisMonth.filter((r) => r.status === 'half-day').length;
+
+        const balance = leaveBalance();
+        const used = leaveUsedDays();
+        const pending = leavePendingDays();
+        $('statBalance').textContent = `${balance} / ${LEAVE_QUOTA}`;
+        $('balanceFill').style.width = LEAVE_QUOTA > 0 ? `${(balance / LEAVE_QUOTA) * 100}%` : '0%';
+        $('balanceDetail').textContent = `${used} used${pending ? ` · ${pending} pending` : ''}`;
+      }
+
+      /** =============================================================
+       * 10. Leaves list
+       * =========================================================== */
+      function leaveTypeLabel(t) {
+        return { annual: 'Annual', sick: 'Sick', unpaid: 'Unpaid', other: 'Other' }[t] || t;
+      }
+
+      function renderLeavesTable() {
+        const leaves = myLeaves().sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+        const tbody = $('leavesBody');
+        tbody.innerHTML = '';
+        $('leavesEmpty').classList.toggle('hidden', leaves.length > 0);
+
+        leaves.forEach((l) => {
+          const range = l.startDate === l.endDate
+            ? formatDate(l.startDate, { month: 'short', day: 'numeric', year: 'numeric' })
+            : `${formatDate(l.startDate, { month: 'short', day: 'numeric' })} – ${formatDate(l.endDate, { month: 'short', day: 'numeric', year: 'numeric' })}`;
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td><span class="mobile-label">Type</span>${leaveTypeLabel(l.leaveType)}</td>
+            <td><span class="mobile-label">Dates</span>${range}</td>
+            <td><span class="mobile-label">Days</span>${l.totalDays}</td>
+            <td class="leave-reason-cell"><span class="mobile-label">Reason</span>${escapeHtml(l.reason)}</td>
+            <td><span class="mobile-label">Status</span>${statusBadge(l.status)}</td>
+            <td class="leave-reason-cell"><span class="mobile-label">Admin Comment</span>${escapeHtml(l.adminComment || '—')}</td>
+          `;
+          tbody.appendChild(tr);
+        });
+      }
+
+      /** =============================================================
+       * 11. Apply for leave (modal)
+       * =========================================================== */
+      const leaveModal = $('leaveModal');
+      const leaveForm = $('leaveForm');
+      const leaveAlert = $('leaveAlert');
+      const LEAVE_FIELDS = ['leaveType', 'startDate', 'endDate', 'reason'];
+
+      function setErr(id, msg) {
+        $(`group-${id}`).classList.add('has-error');
+        $(`error-${id}`).textContent = msg;
+      }
+      function clearErrs() {
+        LEAVE_FIELDS.forEach((id) => {
+          $(`group-${id}`).classList.remove('has-error');
+          $(`error-${id}`).textContent = '';
+        });
+        leaveAlert.classList.add('hidden');
+        leaveAlert.textContent = '';
+      }
+      function updateDaysPreview() {
+        const days = daysInclusive($('startDate').value, $('endDate').value);
+        const type = $('leaveType').value;
+        let text = `Total: ${days} day(s)`;
+        if (BALANCE_DEDUCTING_TYPES.includes(type)) {
+          text += ` · Available balance: ${leaveBalance() - leavePendingDays()} day(s)`;
+        }
+        $('daysPreview').textContent = text;
+      }
+
+      function openLeaveModal() {
+        leaveForm.reset();
+        clearErrs();
+        const t = todayStr();
+        $('startDate').value = t;
+        $('endDate').value = t;
+        $('startDate').min = t;
+        $('endDate').min = t;
+        updateDaysPreview();
+        leaveModal.classList.remove('hidden');
+      }
+      function closeLeaveModal() {
+        leaveModal.classList.add('hidden');
+      }
+
+      $('applyLeaveBtn').addEventListener('click', openLeaveModal);
+      $('leaveModalClose').addEventListener('click', closeLeaveModal);
+      $('leaveModalCancel').addEventListener('click', closeLeaveModal);
+      leaveModal.addEventListener('click', (e) => { if (e.target === leaveModal) closeLeaveModal(); });
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeLeaveModal(); });
+
+      ['startDate', 'endDate', 'leaveType'].forEach((id) => $(id).addEventListener('change', () => {
+        if (id === 'startDate' && $('endDate').value < $('startDate').value) {
+          $('endDate').value = $('startDate').value;
+        }
+        $('endDate').min = $('startDate').value;
+        updateDaysPreview();
+      }));
+
+      function overlapsExistingLeave(start, end) {
+        return myLeaves().some(
+          (l) => l.status !== 'rejected' && start <= l.endDate && end >= l.startDate
+        );
+      }
+
+      leaveForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        clearErrs();
+
+        const leaveType = $('leaveType').value;
+        const startDate = $('startDate').value;
+        const endDate = $('endDate').value;
+        const reason = $('reason').value.trim();
+        let ok = true;
+
+        if (!leaveType) { setErr('leaveType', 'Select a leave type.'); ok = false; }
+        if (!startDate) { setErr('startDate', 'Start date is required.'); ok = false; }
+        if (!endDate) { setErr('endDate', 'End date is required.'); ok = false; }
+        if (startDate && endDate && endDate < startDate) {
+          setErr('endDate', 'End date cannot be before start date.'); ok = false;
+        }
+        if (startDate && startDate < todayStr()) {
+          setErr('startDate', 'Leave cannot start in the past.'); ok = false;
+        }
+        if (!reason) { setErr('reason', 'Please provide a reason.'); ok = false; }
+        else if (reason.length < 5) { setErr('reason', 'Reason is too short.'); ok = false; }
+
+        if (!ok) return;
+
+        const totalDays = daysInclusive(startDate, endDate);
+
+        if (overlapsExistingLeave(startDate, endDate)) {
+          leaveAlert.textContent = 'These dates overlap with an existing pending or approved leave request.';
+          leaveAlert.classList.remove('hidden');
+          return;
+        }
+
+        if (BALANCE_DEDUCTING_TYPES.includes(leaveType)) {
+          const available = leaveBalance() - leavePendingDays();
+          if (totalDays > available) {
+            leaveAlert.textContent = `Insufficient leave balance. You have ${available} day(s) available (including pending requests). Consider Unpaid Leave.`;
+            leaveAlert.classList.remove('hidden');
+            return;
+          }
+        }
+
+        Storage.leaves.add({
+          id: Storage.generateId('leave'),
+          userId: user.id,
+          leaveType,
+          startDate,
+          endDate,
+          totalDays,
+          reason,
+          status: 'pending',
+          adminComment: '',
+          reviewedBy: null,
+          reviewedAt: null,
+          createdAt: new Date().toISOString(),
+        });
+
+        closeLeaveModal();
+        showToast('Leave request submitted for approval.', 'success');
+        refreshAll();
+      });
+
+      /** =============================================================
+       * 12. Refresh + init
+       * =========================================================== */
+      function refreshAll() {
+        user = Storage.users.getById(user.id) || user;
+        renderTodayPanel();
+        renderStats();
+        renderAttendanceTable();
+        renderLeavesTable();
+      }
+
+      renderHeader();
+      refreshAll();
+      setInterval(renderTodayPanel, 60000); // keep running hours fresh
+    })();
+  </script>
+</body>
+</html>
